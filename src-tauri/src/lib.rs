@@ -451,17 +451,7 @@ fn select_tenor_gif(
         .map_err(|error| error.to_string())?
         .remove(&source_label);
 
-    let previous_label = state
-        .active
-        .lock()
-        .map_err(|error| error.to_string())?
-        .clone();
     target.show().map_err(|error| error.to_string())?;
-    if previous_label != target_label {
-        if let Some(previous) = app.get_webview_window(&previous_label) {
-            previous.hide().map_err(|error| error.to_string())?;
-        }
-    }
     target.set_focus().map_err(|error| error.to_string())?;
     *state
         .active
@@ -599,34 +589,26 @@ fn create_tab(
         .map_err(|error| error.to_string())?;
     let is_tenor_tab = parsed_url.host_str() == Some("tenor.com");
 
-    let new_window = tauri::WebviewWindowBuilder::new(
-        &app,
-        &label,
-        tauri::WebviewUrl::External(parsed_url),
-    )
-    .title(format!("{title} — BimBimBamBam"))
-    .position(position.x as f64 / scale, position.y as f64 / scale)
-    .inner_size(size.width as f64 / scale, size.height as f64 / scale)
-    .visible(false)
-    .initialization_script(&build_init_script(&theme.0))
-    .on_navigation(|target_url| is_blocked_tracker(target_url.as_str()))
-    .build()
-    .map_err(|error| error.to_string())?;
+    let new_window =
+        tauri::WebviewWindowBuilder::new(&app, &label, tauri::WebviewUrl::External(parsed_url))
+            .title(format!("{title} — BimBimBamBam"))
+            .position(position.x as f64 / scale, position.y as f64 / scale)
+            .inner_size(size.width as f64 / scale, size.height as f64 / scale)
+            .skip_taskbar(true)
+            .visible(false)
+            .initialization_script(&build_init_script(&theme.0))
+            .on_navigation(|target_url| is_blocked_tracker(target_url.as_str()))
+            .build()
+            .map_err(|error| error.to_string())?;
 
-    if let Some(previous) = app.get_webview_window(&active_label) {
-        if let Err(error) = previous.hide() {
-            let _ = new_window.close();
-            return Err(error.to_string());
-        }
-    }
     if let Err(error) = new_window.show() {
-        if let Some(previous) = app.get_webview_window(&active_label) {
-            let _ = previous.show();
-        }
         let _ = new_window.close();
         return Err(error.to_string());
     }
-    new_window.set_focus().map_err(|error| error.to_string())?;
+    if let Err(error) = new_window.set_focus() {
+        let _ = new_window.close();
+        return Err(error.to_string());
+    }
 
     if is_tenor_tab {
         state
@@ -667,16 +649,6 @@ fn switch_tab(app: AppHandle, state: State<'_, TabManager>, label: String) -> Re
         .get_webview_window(&label)
         .ok_or_else(|| "Cửa sổ trang không còn tồn tại".to_string())?;
     target.show().map_err(|error| error.to_string())?;
-    let previous_label = state
-        .active
-        .lock()
-        .map_err(|error| error.to_string())?
-        .clone();
-    if previous_label != label {
-        if let Some(previous) = app.get_webview_window(&previous_label) {
-            previous.hide().map_err(|error| error.to_string())?;
-        }
-    }
     target.set_focus().map_err(|error| error.to_string())?;
     *state
         .active
@@ -997,6 +969,30 @@ pub fn run() {
         .on_window_event(|window, event| {
             if let WindowEvent::Focused(true) = event {
                 let app = window.app_handle();
+                if let Some(state) = app.try_state::<TabManager>() {
+                    let is_tab = match state.tabs.lock() {
+                        Ok(tabs) => tabs.iter().any(|tab| tab.label == window.label()),
+                        Err(error) => {
+                            eprintln!("Không thể đọc danh sách tab: {error}");
+                            false
+                        }
+                    };
+                    if is_tab {
+                        match state.active.lock() {
+                            Ok(mut active) if *active != window.label() => {
+                                *active = window.label().to_string();
+                                drop(active);
+                                if let Err(error) = emit_tabs(&app, &state) {
+                                    eprintln!("Không thể đồng bộ tab đang mở: {error}");
+                                }
+                            }
+                            Err(error) => {
+                                eprintln!("Không thể đọc tab đang mở: {error}");
+                            }
+                            _ => {}
+                        }
+                    }
+                }
                 if let Some(state) = app.try_state::<quick_reply::QuickReplyState>() {
                     if let Ok(target) = state.0.lock() {
                         if let Some(target) = target.as_ref() {
