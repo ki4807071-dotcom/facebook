@@ -1,260 +1,371 @@
 (() => {
+  if (window.__BimBamAuthPage) return;
+
   let modal = null;
   let fab = null;
+  let activeSection = "general";
 
-  const TOGGLES = [
-    { key: "noAnim", label: "Tắt Animation & Transition" },
-    { key: "lowGpu", label: "Giảm tải GPU (tắt shadow/blur nặng)" },
-    { key: "contain", label: "Cô lập render khi cuộn chat dài" },
-    { key: "clean", label: "Dọn dẹp giao diện thừa (Stories/Banner)" },
-    { key: "miniSidebar", label: "Mini Sidebar (Ctrl/Cmd + Shift + M)" },
-    { key: "zen", label: "Zen Mode (Ctrl/Cmd + Shift + F)" },
-    { key: "privacy", label: "Privacy Blur (Ctrl/Cmd + B)" },
-    { key: "autoBlurOnUnfocus", label: "Tự làm mờ khi mất focus cửa sổ" },
-    { key: "sigmaMode", label: "Sigma Effects (Ctrl/Cmd + Shift + S)" },
-    { key: "autoMemoryTrim", label: "Tự tối ưu RAM của app khi RAM trống thấp" },
-    { key: "safeMode", label: "Safe Mode / Kill-switch (Ctrl/Cmd + Shift + R)" },
-    { key: "dynamicIsland", label: "Bật Dynamic Island" },
-    { key: "autoHideLandscape", label: "Tự ẩn khi xoay ngang" },
-    { key: "batterySaver", label: "Tiết kiệm pin dưới 20%" },
-    { key: "autoReadMessages", label: "Tự xem tin nhắn trong whitelist" },
-    { key: "autoReplyMessages", label: "Tự trả lời tin nhắn trong whitelist" },
-    { key: "autoReactMessages", label: "Tự thả cảm xúc trong whitelist" },
-    { key: "autoSaveSettings", label: "Tự động lưu cài đặt" },
+  const SECTIONS = [
+    { id: "general", label: "Tổng quan", icon: "⌂" },
+    { id: "appearance", label: "Giao diện", icon: "◐" },
+    { id: "privacy", label: "Riêng tư", icon: "◈" },
+    { id: "performance", label: "Hiệu năng", icon: "ϟ" },
+    { id: "messaging", label: "Tin nhắn", icon: "✉" },
+    { id: "system", label: "Hệ thống", icon: "⚙" },
   ];
+
+  const TOGGLES = {
+    appearance: [
+      { key: "noAnim", label: "Tắt chuyển động", hint: "Giảm animation và transition." },
+      { key: "lowGpu", label: "Giảm hiệu ứng đồ họa", hint: "Hạn chế shadow và blur nặng." },
+      { key: "contain", label: "Tối ưu cuộn chat dài", hint: "Cô lập vùng render khi cuộn." },
+      { key: "clean", label: "Dọn giao diện Messenger", hint: "Ẩn Stories và banner thừa." },
+      { key: "miniSidebar", label: "Mini Sidebar", hint: "Thu gọn thanh bên · Ctrl/Cmd + Shift + M." },
+      { key: "zen", label: "Zen Mode", hint: "Tập trung vào cuộc trò chuyện · Ctrl/Cmd + Shift + F." },
+      { key: "sigmaMode", label: "Sigma Effects", hint: "Bật hiệu ứng con trỏ và ambient." },
+      { key: "dynamicIsland", label: "Dynamic Island", hint: "Hiện thanh công cụ nhanh." },
+      { key: "autoHideLandscape", label: "Tự ẩn khi xoay ngang", hint: "Thu gọn thanh công cụ trên màn hình ngang." },
+    ],
+    privacy: [
+      { key: "privacy", label: "Làm mờ nội dung", hint: "Làm mờ tên và nội dung trò chuyện." },
+      { key: "autoBlurOnUnfocus", label: "Tự làm mờ khi chuyển cửa sổ", hint: "Khôi phục trạng thái trước khi cửa sổ mất focus." },
+    ],
+    performance: [
+      { key: "autoMemoryTrim", label: "Tối ưu RAM ứng dụng", hint: "Chỉ giải phóng working set của chính ứng dụng." },
+      { key: "batterySaver", label: "Tiết kiệm pin", hint: "Giảm hiệu ứng khi pin dưới 20%." },
+      { key: "safeMode", label: "Safe Mode", hint: "Tắt các tùy chỉnh giao diện · Ctrl/Cmd + Shift + R." },
+    ],
+    messaging: [
+      { key: "autoReadMessages", label: "Tự xem tin nhắn", hint: "Chỉ áp dụng với người có trong whitelist." },
+      { key: "autoReplyMessages", label: "Tự trả lời", hint: "Chỉ áp dụng với người có trong whitelist." },
+      { key: "autoReactMessages", label: "Tự thả cảm xúc", hint: "Chỉ áp dụng với người có trong whitelist." },
+    ],
+  };
+
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, (character) => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    })[character]);
+  }
+
+  function sectionIntro(title, description) {
+    return `<header class="bimbam-settings-intro"><h2>${title}</h2><p>${description}</p></header>`;
+  }
+
+  function toggleRows(state, group) {
+    return TOGGLES[group].map(({ key, label, hint }) => `
+      <label class="bimbam-setting-row">
+        <span class="bimbam-setting-copy">
+          <strong>${label}</strong>
+          <small>${hint}</small>
+        </span>
+        <input class="bimbam-switch" type="checkbox" data-setting="${key}" ${state[key] ? "checked" : ""} />
+      </label>
+    `).join("");
+  }
+
+  function selectField(id, label, value, options) {
+    return `
+      <label class="bimbam-field">
+        <span>${label}</span>
+        <select id="${id}">
+          ${options.map(([optionValue, optionLabel]) =>
+            `<option value="${optionValue}" ${value === optionValue ? "selected" : ""}>${optionLabel}</option>`
+          ).join("")}
+        </select>
+      </label>
+    `;
+  }
+
+  function numberField(id, label, value, min, max, suffix = "") {
+    return `
+      <label class="bimbam-field">
+        <span>${label}</span>
+        <span class="bimbam-number-control">
+          <input id="${id}" type="number" value="${escapeHtml(value)}" min="${min}" max="${max}" step="1" />
+          ${suffix ? `<small>${suffix}</small>` : ""}
+        </span>
+      </label>
+    `;
+  }
+
+  function textField(id, label, value, placeholder) {
+    return `
+      <label class="bimbam-field bimbam-field-stack">
+        <span>${label}</span>
+        <textarea id="${id}" rows="3" placeholder="${placeholder}">${escapeHtml(value)}</textarea>
+      </label>
+    `;
+  }
 
   function renderModalContent() {
     if (!modal) return;
     const state = window.BimBam.getState();
+    const panes = `
+      <section class="bimbam-settings-pane" data-pane="general">
+        ${sectionIntro("Tổng quan", "Quản lý cài đặt chung của BimBimBam.")}
+        <div class="bimbam-settings-card">
+          <div class="bimbam-settings-profile">
+            <div class="bimbam-settings-logo">M</div>
+            <div><strong>BimBimBamBam</strong><small>Phiên bản ${escapeHtml(window.BimBam.appVersion || "—")}</small></div>
+          </div>
+          <div class="bimbam-settings-save">
+            <span class="bimbam-save-dot"></span>
+            <span id="bimbam-settings-save-status">Cài đặt được tự lưu trên thiết bị</span>
+          </div>
+        </div>
+        <div class="bimbam-settings-card">
+          ${sectionIntro("Giao diện thanh công cụ", "Chọn vị trí và kích thước Dynamic Island.")}
+          <div class="bimbam-settings-grid">
+            ${selectField("bimbam-island-position", "Vị trí", state.islandPosition, [["top", "Phía trên"], ["bottom", "Phía dưới"]])}
+            ${selectField("bimbam-island-size", "Kích thước", state.islandSize, [["small", "Nhỏ"], ["medium", "Vừa"], ["large", "Lớn"]])}
+          </div>
+        </div>
+      </section>
 
-    const rowsHtml = TOGGLES.map(
-      (toggle) => `
-      <label style="display:flex; align-items:center; justify-content:space-between; padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.08); cursor:pointer;">
-        <span style="font-size:13px;">${toggle.label}</span>
-        <input type="checkbox" data-key="${toggle.key}" ${state[toggle.key] ? "checked" : ""} style="width:16px; height:16px; cursor:pointer;" />
-      </label>
-    `
-    ).join("");
+      <section class="bimbam-settings-pane" data-pane="appearance" hidden>
+        ${sectionIntro("Giao diện", "Tùy chỉnh Messenger và thanh công cụ theo cách bạn làm việc.")}
+        <div class="bimbam-settings-card">
+          ${selectField("bimbam-theme-select", "Chủ đề", state.theme, [["default", "Mặc định"], ["oled", "OLED đen"], ["slate", "Slate tối giản"]])}
+          ${toggleRows(state, "appearance")}
+        </div>
+      </section>
+
+      <section class="bimbam-settings-pane" data-pane="privacy" hidden>
+        ${sectionIntro("Riêng tư", "Kiểm soát nội dung hiển thị và tự động hóa tin nhắn.")}
+        <div class="bimbam-settings-card">
+          ${toggleRows(state, "privacy")}
+          ${textField("bimbam-whitelist", "Whitelist theo dõi", state.whitelist, "Tên miền hoặc tiến trình, phân cách bằng dấu phẩy")}
+        </div>
+        <div class="bimbam-settings-note">Mẹo: di chuột lên nội dung bị làm mờ để xem tạm thời.</div>
+      </section>
+
+      <section class="bimbam-settings-pane" data-pane="performance" hidden>
+        ${sectionIntro("Hiệu năng", "Các thay đổi bộ nhớ chỉ tác động lên tiến trình ứng dụng.")}
+        <div class="bimbam-settings-card">
+          ${toggleRows(state, "performance")}
+          <div class="bimbam-settings-grid">
+            ${numberField("bimbam-memory-threshold", "Ngưỡng RAM trống", state.memoryThresholdMb, 256, 32768, "MB")}
+            ${numberField("bimbam-ram-percent", "Ngưỡng cảnh báo", state.ramThresholdPercent, 50, 95, "%")}
+          </div>
+        </div>
+      </section>
+
+      <section class="bimbam-settings-pane" data-pane="messaging" hidden>
+        ${sectionIntro("Tin nhắn", "Tự động hóa có giới hạn thời gian và chỉ áp dụng với whitelist.")}
+        <div class="bimbam-settings-card">
+          ${toggleRows(state, "messaging")}
+          ${textField("bimbam-message-whitelist", "Whitelist tin nhắn", state.autoMessageWhitelist, "Tên người hoặc trang, phân cách bằng dấu phẩy")}
+          <div class="bimbam-settings-grid">
+            <label class="bimbam-field bimbam-field-stack">
+              <span>Nội dung tự trả lời</span>
+              <input id="bimbam-auto-reply" type="text" value="${escapeHtml(state.autoReplyText)}" />
+            </label>
+            <label class="bimbam-field">
+              <span>Cảm xúc tự thả</span>
+              <select id="bimbam-auto-reaction">
+                ${["👍", "❤️", "😂", "😮", "😢", "😠"].map((emoji) =>
+                  `<option value="${emoji}" ${state.autoReaction === emoji ? "selected" : ""}>${emoji}</option>`
+                ).join("")}
+              </select>
+            </label>
+          </div>
+          ${numberField("bimbam-auto-duration", "Thời gian tự động hóa", state.autoActionDurationMinutes, 1, 60, "phút")}
+        </div>
+        <div class="bimbam-settings-warning">Tính năng tự đọc, tự trả lời và tự thả cảm xúc có thể tạo hành động trên Messenger. Chỉ bật khi bạn chủ động muốn sử dụng.</div>
+      </section>
+
+      <section class="bimbam-settings-pane" data-pane="system" hidden>
+        ${sectionIntro("Hệ thống", "Cập nhật ứng dụng và tùy chọn khởi động.")}
+        <div class="bimbam-settings-card">
+          <label class="bimbam-setting-row">
+            <span class="bimbam-setting-copy"><strong>Khởi động cùng hệ thống</strong><small>Mở BimBimBamBam khi đăng nhập máy tính.</small></span>
+            <input id="bimbam-autostart" class="bimbam-switch" type="checkbox" />
+          </label>
+          <p id="bimbam-autostart-status" class="bimbam-inline-status"></p>
+        </div>
+        <div class="bimbam-settings-card bimbam-settings-actions">
+          <div><strong>Cập nhật ứng dụng</strong><small>Kiểm tra phiên bản mới nhất.</small></div>
+          <button id="bimbam-check-update" class="bimbam-secondary-button" type="button">Kiểm tra cập nhật</button>
+        </div>
+        <div class="bimbam-settings-note">Tùy chọn được lưu trong hồ sơ ứng dụng trên thiết bị này.</div>
+      </section>
+    `;
 
     modal.innerHTML = `
-      <div style="width:420px; max-width:92vw; background:#14161c; color:#f3f4f6; border:1px solid rgba(255,255,255,0.14); border-radius:14px; padding:18px; font-family:system-ui,-apple-system,sans-serif; box-shadow:0 20px 50px rgba(0,0,0,0.55);">
-        <div style="position:relative; display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
-          <div style="position:absolute; left:50%; top:-2px; transform:translateX(-50%); text-align:center;">
-            <div style="width:54px;height:54px;margin:0 auto 6px;border-radius:16px;background:linear-gradient(135deg,#6C5CE7,#4895EF);display:grid;place-items:center;font-size:28px;font-weight:800;box-shadow:0 8px 24px rgba(108,92,231,.32);">M</div>
-            <strong style="font-size:14px;">BimBimBamBam</strong>
-            <div style="font-size:10px;color:#9ca3af;margin-top:2px;">v${window.BimBam.appVersion || ""}</div>
+      <div class="bimbam-settings-panel" role="dialog" aria-modal="true" aria-labelledby="bimbam-settings-title">
+        <header class="bimbam-settings-header">
+          <div class="bimbam-settings-heading">
+            <div class="bimbam-settings-logo">M</div>
+            <div><h1 id="bimbam-settings-title">Cài đặt</h1><p>Tùy chỉnh trải nghiệm Messenger</p></div>
           </div>
-          <strong style="font-size:15px;opacity:0;">Settings</strong>
-          <button id="bimbam-settings-close" style="background:transparent; border:none; color:#9ca3af; font-size:18px; cursor:pointer;">✕</button>
+          <button class="bimbam-settings-close" type="button" aria-label="Đóng cài đặt">×</button>
+        </header>
+        <div class="bimbam-settings-layout">
+          <nav class="bimbam-settings-nav" aria-label="Nhóm cài đặt">
+            ${SECTIONS.map(({ id, label, icon }) => `
+              <button type="button" class="bimbam-settings-nav-item" data-section="${id}" aria-selected="${id === activeSection}">
+                <span aria-hidden="true">${icon}</span><span>${label}</span>
+              </button>
+            `).join("")}
+          </nav>
+          <main class="bimbam-settings-content">${panes}</main>
         </div>
-
-        <div style="height:72px;"></div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
-          <label style="font-size:12px;color:#cbd5e1;">Vị trí
-            <select id="bimbam-island-position" style="width:100%;margin-top:5px;background:#20242e;color:#fff;border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:7px;">
-              <option value="top" ${state.islandPosition === "top" ? "selected" : ""}>Trên</option>
-              <option value="bottom" ${state.islandPosition === "bottom" ? "selected" : ""}>Dưới</option>
-            </select>
-          </label>
-          <label style="font-size:12px;color:#cbd5e1;">Kích thước
-            <select id="bimbam-island-size" style="width:100%;margin-top:5px;background:#20242e;color:#fff;border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:7px;">
-              <option value="small" ${state.islandSize === "small" ? "selected" : ""}>Nhỏ</option>
-              <option value="medium" ${state.islandSize === "medium" ? "selected" : ""}>Vừa</option>
-              <option value="large" ${state.islandSize === "large" ? "selected" : ""}>Lớn</option>
-            </select>
-          </label>
-        </div>
-        <div style="margin-bottom:12px; display:flex; align-items:center; justify-content:space-between;">
-          <span style="font-size:13px;">Theme</span>
-          <select id="bimbam-theme-select" style="background:#20242e; color:#fff; border:1px solid rgba(255,255,255,0.15); border-radius:6px; padding:4px 8px; font-size:12px;">
-            <option value="default" ${state.theme === "default" ? "selected" : ""}>Default</option>
-            <option value="oled" ${state.theme === "oled" ? "selected" : ""}>OLED Pure Black</option>
-            <option value="slate" ${state.theme === "slate" ? "selected" : ""}>Minimalist Slate</option>
-          </select>
-        </div>
-
-        <div style="max-height:55vh; overflow-y:auto; padding-right:4px;">
-          ${rowsHtml}
-          <label style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.08);">
-            <span style="font-size:13px;">Ngưỡng RAM trống (MB)</span>
-            <input id="bimbam-memory-threshold" type="number" min="256" max="32768" step="1" style="width:92px; background:#20242e; color:#fff; border:1px solid rgba(255,255,255,0.15); border-radius:6px; padding:4px 8px; font-size:12px;" />
-          </label>
-          <label style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.08);">
-            <span style="font-size:13px;">Ngưỡng Fix Lag (%)</span>
-            <input id="bimbam-ram-percent" type="number" min="50" max="95" step="1" value="${state.ramThresholdPercent}" style="width:92px; background:#20242e; color:#fff; border:1px solid rgba(255,255,255,0.15); border-radius:6px; padding:4px 8px; font-size:12px;" />
-          </label>
-          <label style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:10px 0;">
-            <span style="font-size:13px;">Whitelist</span>
-            <textarea id="bimbam-whitelist" rows="2" placeholder="example.com, app.exe" style="width:180px;resize:vertical;background:#20242e;color:#fff;border:1px solid rgba(255,255,255,.15);border-radius:6px;padding:6px;font-size:12px;">${String(state.whitelist || "").replace(/[<&>]/g, "")}</textarea>
-          </label>
-          <label style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:10px 0;">
-            <span style="font-size:13px;">Whitelist tin nhắn</span>
-            <textarea id="bimbam-message-whitelist" rows="2" placeholder="Tên người hoặc trang, phân cách bằng dấu phẩy" style="width:180px;resize:vertical;background:#20242e;color:#fff;border:1px solid rgba(255,255,255,.15);border-radius:6px;padding:6px;font-size:12px;">${String(state.autoMessageWhitelist || "").replace(/[<&>]/g, "")}</textarea>
-          </label>
-          <label style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 0;">
-            <span style="font-size:13px;">Nội dung tự trả lời</span>
-            <input id="bimbam-auto-reply" type="text" value="${String(state.autoReplyText || "").replace(/["<&]/g, "")}" style="width:180px;background:#20242e;color:#fff;border:1px solid rgba(255,255,255,.15);border-radius:6px;padding:7px;font-size:12px;" />
-          </label>
-          <label style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 0;">
-            <span style="font-size:13px;">Cảm xúc tự thả</span>
-            <select id="bimbam-auto-reaction" style="width:180px;background:#20242e;color:#fff;border:1px solid rgba(255,255,255,.15);border-radius:6px;padding:7px;font-size:12px;">
-              ${["👍","❤️","😂","😮","😢","😠"].map((emoji) => `<option value="${emoji}" ${state.autoReaction === emoji ? "selected" : ""}>${emoji}</option>`).join("")}
-            </select>
-          </label>
-          <label style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 0;">
-            <span style="font-size:13px;">Tự động chạy trong (phút)</span>
-            <input id="bimbam-auto-duration" type="number" min="1" max="60" step="1" value="${state.autoActionDurationMinutes}" style="width:92px;background:#20242e;color:#fff;border:1px solid rgba(255,255,255,.15);border-radius:6px;padding:7px;font-size:12px;" />
-          </label>
-          <label style="display:flex; align-items:center; justify-content:space-between; padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.08); cursor:pointer;">
-            <span style="font-size:13px;">Khởi động cùng hệ thống</span>
-            <input id="bimbam-autostart" type="checkbox" style="width:16px; height:16px; cursor:pointer;" />
-          </label>
-          <button id="bimbam-check-update" type="button" style="width:100%;min-height:38px;margin-top:6px;border:0;border-radius:9px;background:linear-gradient(135deg,#6C5CE7,#4895EF);color:#fff;font-weight:700;cursor:pointer;">Kiểm tra cập nhật GitHub</button>
-          <small id="bimbam-settings-save-status" style="display:block; padding:8px 0 0; color:#86efac; font-size:11px;">Đã bật tự lưu cài đặt</small>
-          <small style="display:block; padding:8px 0; color:#9ca3af; font-size:11px;">
-            Chỉ tối ưu bộ nhớ an toàn của tiến trình app; không đóng app hoặc xóa file.
-          </small>
-        </div>
+        <footer class="bimbam-settings-footer">
+          <span>Thay đổi được tự lưu</span>
+          <button class="bimbam-secondary-button bimbam-settings-done" type="button">Xong</button>
+        </footer>
       </div>
     `;
 
-    modal.querySelector("#bimbam-settings-close").onclick = () => {
-      modal.style.display = "none";
-    };
-
-    const autostartToggle = modal.querySelector("#bimbam-autostart");
-    const invoke = window.__TAURI__?.core?.invoke;
-    if (invoke) {
-      invoke("get_autostart_enabled")
-        .then((enabled) => {
-          autostartToggle.checked = enabled;
-        })
-        .catch((error) => {
-          autostartToggle.disabled = true;
-          console.error("Could not read autostart setting:", error);
-          window.BimBam.showToast?.("Không thể đọc tùy chọn khởi động cùng hệ thống.");
-        });
-
-      autostartToggle.onchange = async () => {
-        const enabled = autostartToggle.checked;
-        autostartToggle.disabled = true;
-        try {
-          await invoke("set_autostart_enabled", { enabled });
-        } catch (error) {
-          autostartToggle.checked = !enabled;
-          console.error("Could not update autostart setting:", error);
-          window.BimBam.showToast?.("Không thể cập nhật tùy chọn khởi động cùng hệ thống.");
-        } finally {
-          autostartToggle.disabled = false;
-        }
-      };
-    } else {
-      autostartToggle.disabled = true;
-    }
-
-    modal.querySelector("#bimbam-memory-threshold").value =
-      String(state.memoryThresholdMb);
-
+    modal.querySelector(".bimbam-settings-close").onclick = closeSettings;
+    modal.querySelector(".bimbam-settings-done").onclick = closeSettings;
+    modal.querySelectorAll("[data-section]").forEach((button) => {
+      button.onclick = () => selectSection(button.dataset.section);
+    });
     modal.querySelector("#bimbam-theme-select").onchange = (event) => {
       window.BimBam.setState({ theme: event.target.value });
     };
-
     modal.querySelector("#bimbam-island-position").onchange = (event) => {
       window.BimBam.setState({ islandPosition: event.target.value });
     };
-
     modal.querySelector("#bimbam-island-size").onchange = (event) => {
       window.BimBam.setState({ islandSize: event.target.value });
     };
-
     modal.querySelector("#bimbam-ram-percent").onchange = (event) => {
-      const ramThresholdPercent = Number(event.target.value);
-      if (!Number.isInteger(ramThresholdPercent) || ramThresholdPercent < 50 || ramThresholdPercent > 95) {
-        event.target.value = state.ramThresholdPercent;
-        window.BimBam.showToast?.("Ngưỡng Fix Lag phải từ 50 đến 95%");
-        return;
-      }
-      window.BimBam.setState({ ramThresholdPercent });
+      updateNumberSetting(event, "ramThresholdPercent", state.ramThresholdPercent, 50, 95, "Ngưỡng cảnh báo phải từ 50 đến 95%.");
     };
-
+    modal.querySelector("#bimbam-memory-threshold").onchange = (event) => {
+      updateNumberSetting(event, "memoryThresholdMb", state.memoryThresholdMb, 256, 32768, "Ngưỡng RAM phải từ 256 đến 32768 MB.");
+    };
+    modal.querySelector("#bimbam-auto-duration").onchange = (event) => {
+      updateNumberSetting(event, "autoActionDurationMinutes", state.autoActionDurationMinutes, 1, 60, "Thời gian phải từ 1 đến 60 phút.");
+    };
     modal.querySelector("#bimbam-whitelist").onchange = (event) => {
       window.BimBam.setState({ whitelist: event.target.value.trim() });
     };
-
     modal.querySelector("#bimbam-message-whitelist").onchange = (event) => {
       window.BimBam.setState({ autoMessageWhitelist: event.target.value.trim() });
     };
-
     modal.querySelector("#bimbam-auto-reply").onchange = (event) => {
       window.BimBam.setState({ autoReplyText: event.target.value.trim() });
     };
-
     modal.querySelector("#bimbam-auto-reaction").onchange = (event) => {
       window.BimBam.setState({ autoReaction: event.target.value });
     };
-
-    modal.querySelector("#bimbam-auto-duration").onchange = (event) => {
-      const duration = Number(event.target.value);
-      if (!Number.isInteger(duration) || duration < 1 || duration > 60) {
-        event.target.value = state.autoActionDurationMinutes;
-        window.BimBam.showToast?.("Thời gian phải từ 1 đến 60 phút");
-        return;
-      }
-      window.BimBam.setState({ autoActionDurationMinutes: duration });
-    };
-
-    modal.querySelector("#bimbam-check-update").onclick = () => {
-      window.BimBam.checkForUpdate?.(true);
-    };
-
-    modal.querySelector("#bimbam-memory-threshold").onchange = (event) => {
-      const thresholdMb = Number(event.target.value);
-      if (!Number.isInteger(thresholdMb) || thresholdMb < 256 || thresholdMb > 32768) {
-        event.target.value = state.memoryThresholdMb;
-        window.BimBam.showToast?.("Ngưỡng RAM phải từ 256 đến 32768 MB.");
-        return;
-      }
-      window.BimBam.setState({ memoryThresholdMb: thresholdMb });
-    };
-
-    modal.querySelectorAll('input[type="checkbox"][data-key]').forEach((input) => {
-      input.onchange = (event) => {
-        const key = event.target.getAttribute("data-key");
-        window.BimBam.setState({ [key]: event.target.checked });
-      };
+    modal.querySelectorAll("[data-setting]").forEach((input) => {
+      input.onchange = () => window.BimBam.setState({ [input.dataset.setting]: input.checked });
     });
+
+    const updateButton = modal.querySelector("#bimbam-check-update");
+    updateButton.onclick = () => window.BimBam.checkForUpdate?.(true);
+    configureAutostart();
+    selectSection(activeSection);
+    updateSaveStatus();
+  }
+
+  function updateNumberSetting(event, key, previousValue, min, max, message) {
+    const value = Number(event.target.value);
+    if (!Number.isInteger(value) || value < min || value > max) {
+      event.target.value = String(previousValue);
+      window.BimBam.showToast?.(message);
+      return;
+    }
+    window.BimBam.setState({ [key]: value });
+  }
+
+  function selectSection(sectionId) {
+    if (!SECTIONS.some(({ id }) => id === sectionId)) return;
+    activeSection = sectionId;
+    modal?.querySelectorAll("[data-section]").forEach((button) => {
+      button.setAttribute("aria-selected", String(button.dataset.section === sectionId));
+    });
+    modal?.querySelectorAll("[data-pane]").forEach((pane) => {
+      pane.hidden = pane.dataset.pane !== sectionId;
+    });
+  }
+
+  function configureAutostart() {
+    const input = modal?.querySelector("#bimbam-autostart");
+    const status = modal?.querySelector("#bimbam-autostart-status");
+    const invoke = window.__TAURI__?.core?.invoke;
+    if (!input || !status) return;
+    if (!invoke) {
+      input.disabled = true;
+      status.textContent = "Tùy chọn này chỉ có trong ứng dụng desktop.";
+      return;
+    }
+
+    input.disabled = true;
+    status.textContent = "Đang tải trạng thái…";
+    invoke("get_autostart_enabled")
+      .then((enabled) => {
+        if (!input.isConnected) return;
+        input.checked = enabled;
+        input.disabled = false;
+        status.textContent = enabled ? "Đang bật." : "Đang tắt.";
+      })
+      .catch((error) => {
+        if (!input.isConnected) return;
+        input.disabled = true;
+        status.textContent = "Không thể đọc cài đặt khởi động.";
+        console.error("Could not read autostart setting:", error);
+      });
+
+    input.onchange = async () => {
+      const enabled = input.checked;
+      input.disabled = true;
+      status.textContent = "Đang lưu…";
+      try {
+        await invoke("set_autostart_enabled", { enabled });
+        status.textContent = enabled ? "Đã bật khởi động cùng hệ thống." : "Đã tắt khởi động cùng hệ thống.";
+      } catch (error) {
+        input.checked = !enabled;
+        status.textContent = "Không thể lưu cài đặt khởi động.";
+        console.error("Could not update autostart setting:", error);
+      } finally {
+        input.disabled = false;
+      }
+    };
+  }
+
+  function updateSaveStatus(savedAt = Date.now()) {
+    const status = modal?.querySelector("#bimbam-settings-save-status");
+    if (!status) return;
+    status.textContent = `Đã tự lưu lúc ${new Date(savedAt).toLocaleTimeString("vi-VN", {
+      hour: "2-digit",
+      minute: "2-digit",
+    })}`;
+  }
+
+  function closeSettings() {
+    if (modal) modal.style.display = "none";
   }
 
   function ensureUI() {
     if (!document.body) return;
-
     if (!fab) {
       fab = document.createElement("button");
       fab.id = "bimbam-settings-fab";
+      fab.type = "button";
       fab.textContent = "⚙";
-      fab.title = "BimBimBamBam Settings (Cmd/Ctrl + ,)";
-      fab.style.cssText = `
-        position: fixed; right: 16px; bottom: 16px; z-index: 999990;
-        width: 36px; height: 36px; border-radius: 50%;
-        background: rgba(20, 22, 28, 0.88); color: #fff;
-        border: 1px solid rgba(255,255,255,0.16);
-        cursor: pointer; font-size: 16px;
-        box-shadow: 0 6px 18px rgba(0,0,0,0.35);
-      `;
+      fab.title = "Mở cài đặt (Ctrl/Cmd + ,)";
+      fab.setAttribute("aria-label", "Mở cài đặt");
       fab.onclick = () => window.BimBam.toggleSettingsModal();
       document.body.appendChild(fab);
     }
-
     if (!modal) {
       modal = document.createElement("div");
       modal.id = "bimbam-settings-modal";
-      modal.style.cssText = `
-        position: fixed; inset: 0; z-index: 999995;
-        background: rgba(0,0,0,0.45);
-        display: none; align-items: center; justify-content: center;
-      `;
       modal.addEventListener("click", (event) => {
-        if (event.target === modal) modal.style.display = "none";
+        if (event.target === modal) closeSettings();
+      });
+      modal.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") closeSettings();
       });
       document.body.appendChild(modal);
     }
@@ -264,27 +375,18 @@
     ensureUI();
     if (!modal) return;
     if (modal.style.display === "flex") {
-      modal.style.display = "none";
-    } else {
-      renderModalContent();
-      modal.style.display = "flex";
+      closeSettings();
+      return;
     }
+    renderModalContent();
+    modal.style.display = "flex";
   };
 
   window.addEventListener("DOMContentLoaded", ensureUI, { once: true });
   window.addEventListener("bimbam:state-changed", () => {
-    if (modal && modal.style.display === "flex") {
-      renderModalContent();
-    }
+    if (modal?.style.display === "flex") renderModalContent();
   });
   window.addEventListener("bimbam:settings-saved", (event) => {
-    if (!modal || modal.style.display !== "flex") return;
-    const status = modal.querySelector("#bimbam-settings-save-status");
-    if (!status) return;
-    const time = new Date(event.detail?.savedAt || Date.now()).toLocaleTimeString("vi-VN", {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-    status.textContent = `Đã tự lưu lúc ${time}`;
+    if (modal?.style.display === "flex") updateSaveStatus(event.detail?.savedAt);
   });
 })();

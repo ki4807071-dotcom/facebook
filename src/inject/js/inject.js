@@ -1,4 +1,5 @@
 (() => {
+  if (window.__BimBamAuthPage) return;
   document.addEventListener(
     "click",
     (event) => {

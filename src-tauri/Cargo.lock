@@ -241,8 +241,9 @@ checksum = "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
 
 [[package]]
 name = "bimbimbambam"
-version = "0.1.8"
+version = "0.1.9"
 dependencies = [
+ "ring",
  "serde",
  "serde_json",
  "sysinfo",
@@ -255,6 +256,7 @@ dependencies = [
  "tauri-plugin-store",
  "tauri-plugin-updater",
  "tauri-plugin-window-state",
+ "tauri-winrt-notification",
  "window-vibrancy 0.5.3",
  "windows-sys 0.61.2",
 ]

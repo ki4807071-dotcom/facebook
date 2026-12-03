@@ -220,6 +220,8 @@ Workflow build installer cho branch dùng `src-tauri/tauri.ci.conf.json` để t
 - Hiện thông báo hệ thống khi nhận tin nhắn mới: “Ê Sigma, bạn nhận tin nhắn mới từ {tên người gửi}”.
 - Logo ứng dụng hiển thị trong khay hệ thống khi cửa sổ được ẩn; bấm biểu tượng để mở lại.
 - Tự kiểm tra phiên bản mới từ GitHub và hiện banner “Cập nhật ngay”; mục “Kiểm tra cập nhật” trong biểu tượng khay cho phép kiểm tra thủ công.
+- Màn khóa cục bộ hai bước khi mở ứng dụng (mật khẩu và câu hỏi bảo mật); đây là lớp riêng tư tiện dụng, không thay thế đăng nhập hoặc mã hóa của Windows.
+- Hiệu ứng chào khi xác thực xong; công cụ mã hóa/giải mã thủ công dùng AES-GCM 256-bit và PBKDF2, không lưu mật khẩu mã hóa.
 - Một số URL có dấu hiệu theo dõi bị chặn trong quá trình điều hướng.
 - Single-instance đưa cửa sổ đang chạy lên trước; có thể bật autostart trong cài đặt.
 - Theme CSS ngoài được nạp lúc khởi động; không có telemetry hoặc máy chủ trung gian.
@@ -227,6 +229,8 @@ Workflow build installer cho branch dùng `src-tauri/tauri.ci.conf.json` để t
 ## Ghi chú
 
 Đây là ứng dụng không chính thức, không dùng Facebook API và không trích xuất cookie hay thông tin đăng nhập. Đăng nhập trực tiếp trong cửa sổ Messenger; khả năng sử dụng phụ thuộc vào chính sách và thay đổi giao diện của Meta. Tùy chọn chặn điều hướng có thể ảnh hưởng đến một số chức năng của Messenger.
+
+Công cụ mã hóa tin nhắn tạo nội dung `BBB1` để người nhận giải mã trong BimBimBamBam bằng cùng mật khẩu đã trao đổi riêng (tối thiểu 12 ký tự, có bước xác nhận khi mã hóa). Đây là thao tác thủ công, không thay đổi giao thức Messenger hoặc tự mã hóa đầu-cuối; đừng gửi mật khẩu cùng tin nhắn và hãy thử với nội dung không nhạy cảm trước.
 
 Nếu cần thay biểu tượng, tạo một ảnh PNG vuông rồi chạy:
 

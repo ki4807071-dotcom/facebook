@@ -1,4 +1,5 @@
 (() => {
+  if (window.__BimBamAuthPage) return;
   const SOUND_KEY = "bimbimbambam_message_sound_v1";
   const SOUND_CHOICES = ["off", "soft", "bell", "digital"];
   const INITIAL_MESSAGE_SYNC_MS = 5000;
@@ -209,8 +210,22 @@
     return (fromPhrase?.[1] || colonName?.[1] || "người gửi").trim();
   }
 
-  function notifyMessage(sender) {
-    invoke("show_message_notification", { sender }).catch((error) => {
+  function getConversationId(element) {
+    const candidates = [
+      location.pathname,
+      location.hash,
+      element?.closest("a[href]")?.getAttribute("href") || "",
+      element?.querySelector("a[href]")?.getAttribute("href") || "",
+    ];
+    for (const value of candidates) {
+      const match = String(value).match(/(?:\/t\/|\/e\/|thread_id=)([A-Za-z0-9_-]+)/);
+      if (match) return match[1];
+    }
+    return null;
+  }
+
+  function notifyMessage(sender, conversationId) {
+    invoke("show_message_notification", { sender, conversationId }).catch((error) => {
       console.error("Không thể hiện thông báo tin nhắn:", error);
     });
   }
@@ -322,7 +337,7 @@
             if (isIncomingMessage(message)) {
               if (sound !== "off") playSound(sound);
               const sender = getSenderName(message);
-              notifyMessage(sender);
+              notifyMessage(sender, getConversationId(message));
               const state = window.BimBam?.getState?.() || {};
               const autoActionsActive =
                 Number(state.autoActionUntil || 0) > Date.now() &&
@@ -523,6 +538,9 @@
     const downloadHistoryButton = createButton("⬇", "Nhật ký tải xuống", () => {
       window.BimBam?.toggleDownloadHistory?.();
     }, "bimbam-toolbar-button");
+    const messageCryptoButton = createButton("🔐", "Mã hóa / giải mã tin nhắn", () => {
+      window.BimBam?.toggleMessageCrypto?.();
+    }, "bimbam-toolbar-button");
     const soundSelect = document.createElement("select");
     soundSelect.id = "bimbam-sound-select";
     soundSelect.title = "Âm báo khi nhận tin nhắn";
@@ -551,7 +569,7 @@
 
     const actions = document.createElement("div");
     actions.className = "bimbam-toolbar-actions";
-    actions.append(addButton, downloadHistoryButton, updateButton, soundSelect, settingsButton);
+    actions.append(addButton, downloadHistoryButton, messageCryptoButton, updateButton, soundSelect, settingsButton);
     content.append(tabs, shortcuts, actions, batteryLabel);
     taskbar.append(islandToggle, content);
     document.body.appendChild(taskbar);

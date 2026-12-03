@@ -1,4 +1,5 @@
 (() => {
+  if (window.__BimBamAuthPage) return;
   const STORAGE_KEY = "bimbimbambam_state_v1";
 
   const DEFAULT_STATE = {

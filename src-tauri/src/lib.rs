@@ -9,11 +9,141 @@ use std::{
     path::PathBuf,
     sync::Mutex,
     thread,
-    time::Duration,
+    time::{Duration, Instant},
 };
+
+mod quick_reply;
 
 const INJECTED_CSS: &str = include_str!(concat!(env!("OUT_DIR"), "/bimbam_bundle.css"));
 const INJECTED_JS: &str = include_str!(concat!(env!("OUT_DIR"), "/bimbam_bundle.js"));
+const MESSENGER_URL: &str = "https://www.facebook.com/messages";
+const AUTH_HASH_ITERATIONS: std::num::NonZeroU32 =
+    std::num::NonZeroU32::new(120_000).expect("PBKDF2 iteration count must be nonzero");
+const PIN_SALT: [u8; 16] = [
+    0xb8, 0x4a, 0x4f, 0x3c, 0xd2, 0x4d, 0x1c, 0x17, 0xf1, 0x98, 0x03, 0xef, 0x2d, 0x4e, 0xb0,
+    0xa1,
+];
+const PIN_HASH: [u8; 32] = [
+    0x58, 0xaf, 0x53, 0xd4, 0x57, 0x1d, 0xe1, 0x41, 0x83, 0x54, 0xc6, 0x2f, 0x84, 0x60, 0xf2,
+    0x0d, 0xe4, 0x9e, 0x2b, 0xba, 0x85, 0x70, 0x6e, 0xbb, 0x9f, 0x1b, 0xae, 0xdd, 0x35, 0xbe,
+    0x79, 0x66,
+];
+const RECOVERY_SALT: [u8; 16] = [
+    0x54, 0x8e, 0x2d, 0x72, 0x7f, 0x0c, 0xb6, 0x21, 0xb6, 0xe4, 0xa6, 0xf6, 0x0f, 0xd1, 0x2d,
+    0x39,
+];
+const RECOVERY_HASH: [u8; 32] = [
+    0x73, 0xa7, 0x97, 0x37, 0xab, 0x19, 0x8b, 0x9c, 0x78, 0xf5, 0x81, 0x5f, 0xc6, 0x94, 0x46,
+    0x8b, 0xeb, 0xef, 0x02, 0xbb, 0xaa, 0x2f, 0xf8, 0x23, 0x35, 0x50, 0xd3, 0xfa, 0x2a, 0xb0,
+    0xee, 0x86,
+];
+
+#[derive(Default)]
+struct AuthState {
+    auth_page_url: Option<tauri::Url>,
+    unlocked: bool,
+    pin_verified: bool,
+    question_verified: bool,
+    failed_attempts: u8,
+    blocked_until: Option<Instant>,
+}
+
+impl AuthState {
+    fn reset_for_reopen(&mut self) {
+        self.unlocked = false;
+        self.pin_verified = false;
+        self.question_verified = false;
+        self.failed_attempts = 0;
+        self.blocked_until = None;
+    }
+}
+
+fn verify_auth_credential(credential: &str, recovery: bool) -> bool {
+    let (salt, expected) = if recovery {
+        (&RECOVERY_SALT[..], &RECOVERY_HASH[..])
+    } else {
+        (&PIN_SALT[..], &PIN_HASH[..])
+    };
+    let normalized_credential = if recovery {
+        credential.to_lowercase()
+    } else {
+        credential.to_string()
+    };
+    ring::pbkdf2::verify(
+        ring::pbkdf2::PBKDF2_HMAC_SHA256,
+        AUTH_HASH_ITERATIONS,
+        salt,
+        normalized_credential.as_bytes(),
+        expected,
+    )
+    .is_ok()
+}
+
+#[tauri::command]
+fn unlock_app(
+    auth: State<'_, Mutex<AuthState>>,
+    credential: String,
+    step: String,
+) -> Result<(), String> {
+    let mut auth = auth.lock().map_err(|error| error.to_string())?;
+    if auth.unlocked {
+        return Ok(());
+    }
+    if step != "password" && step != "question" {
+        return Err("Bước xác thực không hợp lệ.".into());
+    }
+    if step == "question" && !auth.pin_verified {
+        return Err("Hãy hoàn tất bước mật khẩu trước.".into());
+    }
+    if step == "password" && auth.pin_verified {
+        return Err("Bước mật khẩu đã hoàn tất.".into());
+    }
+    if let Some(blocked_until) = auth.blocked_until {
+        if Instant::now() < blocked_until {
+            return Err("Thử quá nhiều lần. Vui lòng đợi 10 giây.".into());
+        }
+        auth.blocked_until = None;
+        auth.failed_attempts = 0;
+    }
+    let is_question = step == "question";
+    if credential.len() > 128 || !verify_auth_credential(credential.trim(), is_question) {
+        auth.failed_attempts = auth.failed_attempts.saturating_add(1);
+        if auth.failed_attempts >= 5 {
+            auth.failed_attempts = 0;
+            auth.blocked_until = Some(Instant::now() + Duration::from_secs(10));
+            return Err("Thử quá nhiều lần. Vui lòng đợi 10 giây.".into());
+        }
+        return Err("Mật khẩu hoặc câu trả lời chưa đúng.".into());
+    }
+
+    auth.failed_attempts = 0;
+    auth.blocked_until = None;
+    if !is_question {
+        auth.pin_verified = true;
+        return Ok(());
+    }
+
+    auth.question_verified = true;
+    Ok(())
+}
+
+#[tauri::command]
+fn finish_unlock(app: AppHandle, auth: State<'_, Mutex<AuthState>>) -> Result<(), String> {
+    let mut auth = auth.lock().map_err(|error| error.to_string())?;
+    if auth.unlocked {
+        return Ok(());
+    }
+    if !auth.pin_verified || !auth.question_verified {
+        return Err("Hãy hoàn tất hai bước xác thực trước.".into());
+    }
+    let url = tauri::Url::parse(MESSENGER_URL).map_err(|error| error.to_string())?;
+    app.get_webview_window("main")
+        .ok_or_else(|| "Không tìm thấy cửa sổ chính.".to_string())?
+        .navigate(url)
+        .map_err(|error| error.to_string())?;
+    auth.unlocked = true;
+    Ok(())
+}
 
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -484,7 +614,11 @@ fn set_autostart_enabled(app: AppHandle, enabled: bool) -> Result<(), String> {
 }
 
 #[tauri::command]
-fn show_message_notification(app: AppHandle, sender: String) -> Result<(), String> {
+fn show_message_notification(
+    app: AppHandle,
+    sender: String,
+    conversation_id: Option<String>,
+) -> Result<(), String> {
     use tauri_plugin_notification::NotificationExt;
 
     let sender = sender.trim();
@@ -493,6 +627,29 @@ fn show_message_notification(app: AppHandle, sender: String) -> Result<(), Strin
     } else {
         sender.chars().take(80).collect()
     };
+    if let Some(conversation_id) = conversation_id
+        .as_deref()
+        .map(str::trim)
+        .filter(|conversation_id| !conversation_id.is_empty())
+    {
+        quick_reply::set_pending_target(&app, conversation_id);
+
+        #[cfg(target_os = "windows")]
+        {
+            return quick_reply::show_toast_with_activation(
+                &app,
+                "BimBimBamBam",
+                &format!("Ê Sigma, bạn nhận tin nhắn mới từ {sender}"),
+                conversation_id.to_string(),
+            );
+        }
+
+        #[cfg(not(target_os = "windows"))]
+        {
+            let _ = conversation_id;
+        }
+    }
+
     app.notification()
         .builder()
         .title("BimBimBamBam")
@@ -531,6 +688,8 @@ fn load_custom_theme_css(app: &AppHandle) -> Result<String, String> {
 pub fn run() {
     tauri::Builder::default()
         .manage(TabManager::default())
+        .manage(quick_reply::QuickReplyState::default())
+        .manage(Mutex::new(AuthState::default()))
         .plugin(tauri_plugin_store::Builder::default().build())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_notification::init())
@@ -548,6 +707,8 @@ pub fn run() {
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .invoke_handler(tauri::generate_handler![
             open_external_url,
+            unlock_app,
+            finish_unlock,
             get_autostart_enabled,
             set_autostart_enabled,
             get_memory_trim_settings,
@@ -609,11 +770,7 @@ pub fn run() {
                 .build(app)?;
 
             let init_script = build_init_script(&app.state::<ThemeStyles>().0);
-            let url = tauri::WebviewUrl::External(
-                "https://www.facebook.com/messages"
-                    .parse()
-                    .expect("invalid Messenger URL"),
-            );
+            let url = tauri::WebviewUrl::App("index.html".into());
             let window = tauri::WebviewWindowBuilder::new(app, "main", url)
                 .title("BimBimBamBam")
                 .inner_size(1140.0, 760.0)
@@ -625,6 +782,12 @@ pub fn run() {
             let window = window.transparent(true);
 
             let _window = window.build()?;
+            let auth_page_url = _window.url().map_err(std::io::Error::other)?;
+            let auth_state = app.state::<Mutex<AuthState>>();
+            auth_state
+                .lock()
+                .map_err(|error| std::io::Error::other(error.to_string()))?
+                .auth_page_url = Some(auth_page_url);
 
             #[cfg(target_os = "macos")]
             {
@@ -641,10 +804,45 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
+            if let WindowEvent::Focused(true) = event {
+                let app = window.app_handle();
+                if let Some(state) = app.try_state::<quick_reply::QuickReplyState>() {
+                    if let Ok(target) = state.0.lock() {
+                        if let Some(target) = target.as_ref() {
+                            if quick_reply::now_ms().saturating_sub(target.created_at_ms) < 120_000 {
+                                let _ = app.emit(
+                                    "quick-reply://pending-banner",
+                                    target.conversation_id.clone(),
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+
             if let WindowEvent::CloseRequested { api, .. } = event {
                 if window.label() == "main" {
                     api.prevent_close();
-                    let _ = window.hide();
+                    let result = (|| -> Result<(), String> {
+                        let auth_state = window.app_handle().state::<Mutex<AuthState>>();
+                        let mut auth = auth_state.lock().map_err(|error| error.to_string())?;
+                        let auth_page_url = auth
+                            .auth_page_url
+                            .clone()
+                            .ok_or_else(|| "Không tìm thấy trang mở khóa.".to_string())?;
+                        let webview = window
+                            .app_handle()
+                            .get_webview_window(window.label())
+                            .ok_or_else(|| "Không tìm thấy cửa sổ chính.".to_string())?;
+                        webview
+                            .navigate(auth_page_url)
+                            .map_err(|error| error.to_string())?;
+                        auth.reset_for_reopen();
+                        webview.hide().map_err(|error| error.to_string())
+                    })();
+                    if let Err(error) = result {
+                        eprintln!("Không thể khóa ứng dụng trước khi ẩn cửa sổ: {error}");
+                    }
                 } else {
                     let app = window.app_handle();
                     if let Some(state) = app.try_state::<TabManager>() {
@@ -675,7 +873,35 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
-    use super::{should_trim_memory, MemoryTrimSettings};
+    use super::{should_trim_memory, verify_auth_credential, AuthState, MemoryTrimSettings};
+
+    #[test]
+    fn resets_authentication_when_reopening_window() {
+        let mut auth = AuthState {
+            unlocked: true,
+            pin_verified: true,
+            question_verified: true,
+            failed_attempts: 3,
+            blocked_until: Some(std::time::Instant::now()),
+            ..AuthState::default()
+        };
+
+        auth.reset_for_reopen();
+
+        assert!(!auth.unlocked);
+        assert!(!auth.pin_verified);
+        assert!(!auth.question_verified);
+        assert_eq!(auth.failed_attempts, 0);
+        assert!(auth.blocked_until.is_none());
+    }
+
+    #[test]
+    fn verifies_configured_authentication_steps() {
+        assert!(verify_auth_credential("161111", false));
+        assert!(verify_auth_credential("Ngân", true));
+        assert!(!verify_auth_credential("161112", false));
+        assert!(!verify_auth_credential("người khác", true));
+    }
 
     #[test]
     fn trims_when_available_memory_is_at_or_below_threshold() {

@@ -4,7 +4,6 @@
   "windows": ["main", "tab-*"],
   "urls": [
     "https://**",
-    "tauri://localhost",
     "asset://localhost",
     "local"
   ],

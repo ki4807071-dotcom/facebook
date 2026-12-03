@@ -1,4 +1,5 @@
 (() => {
+  if (window.__BimBamAuthPage) return;
   const CACHE_KEY = "bimbimbambam_signed_update_check_v2";
   const CACHE_TTL = 6 * 60 * 60 * 1000;
   const RELEASES_URL = "https://github.com/ki4807071-dotcom/facebook/releases/latest";

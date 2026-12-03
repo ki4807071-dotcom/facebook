@@ -1,0 +1,160 @@
+#bimbam-message-crypto {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: none;
+  place-items: center;
+  padding: 18px;
+  background: rgba(3,6,12,.76);
+  backdrop-filter: blur(7px);
+  font: 13px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.bimbam-crypto-card {
+  box-sizing: border-box;
+  width: min(500px, 100%);
+  max-height: min(90vh, 820px);
+  overflow: auto;
+  padding: 20px;
+  border: 1px solid rgba(255,255,255,.13);
+  border-radius: 16px;
+  background: #151820;
+  color: #f3f4f6;
+  box-shadow: 0 24px 80px rgba(0,0,0,.58);
+}
+
+.bimbam-crypto-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.bimbam-crypto-header h2 {
+  margin: 0;
+  font-size: 19px;
+}
+
+.bimbam-crypto-header p {
+  margin: 5px 0 0;
+  color: #9ca3af;
+  font-size: 11px;
+}
+
+.bimbam-crypto-close {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.bimbam-crypto-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  margin: 18px 0;
+  padding: 4px;
+  border-radius: 10px;
+  background: #0e1118;
+}
+
+.bimbam-crypto-tabs button,
+.bimbam-crypto-actions button {
+  min-height: 36px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #d1d5db;
+  font: inherit;
+  cursor: pointer;
+}
+
+.bimbam-crypto-tabs button.is-active {
+  border-color: rgba(165,180,252,.2);
+  background: #25283a;
+  color: #c7d2fe;
+}
+
+.bimbam-crypto-label {
+  display: block;
+  margin: 12px 0 6px;
+  color: #d1d5db;
+  font-size: 11px;
+}
+
+#bimbam-crypto-passphrase,
+#bimbam-crypto-input,
+#bimbam-crypto-output {
+  box-sizing: border-box;
+  width: 100%;
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 9px;
+  outline: none;
+  background: #0f1219;
+  color: #f9fafb;
+  font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+#bimbam-crypto-passphrase {
+  height: 40px;
+  padding: 0 10px;
+}
+
+#bimbam-crypto-input,
+#bimbam-crypto-output {
+  resize: vertical;
+  min-height: 76px;
+  padding: 9px;
+}
+
+#bimbam-crypto-passphrase:focus,
+#bimbam-crypto-input:focus {
+  border-color: #818cf8;
+  box-shadow: 0 0 0 2px rgba(129,140,248,.15);
+}
+
+.bimbam-crypto-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.bimbam-crypto-actions button {
+  flex: 1;
+  background: linear-gradient(135deg,#6C5CE7,#4895EF);
+  color: #fff;
+  font-weight: 650;
+}
+
+.bimbam-crypto-actions button.bimbam-crypto-copy {
+  border-color: rgba(255,255,255,.13);
+  background: #222631;
+}
+
+.bimbam-crypto-actions button:disabled {
+  opacity: .48;
+  cursor: not-allowed;
+}
+
+.bimbam-crypto-status {
+  min-height: 18px;
+  margin: 8px 0 4px;
+  color: #86efac;
+  font-size: 11px;
+}
+
+.bimbam-crypto-card small {
+  display: block;
+  color: #9299a8;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #bimbam-message-crypto {
+    backdrop-filter: none;
+  }
+}

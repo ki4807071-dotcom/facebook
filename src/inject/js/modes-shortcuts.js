@@ -1,4 +1,5 @@
 (() => {
+  if (window.__BimBamAuthPage) return;
   window.addEventListener(
     "keydown",
     (event) => {
