@@ -1,12 +1,13 @@
 (() => {
   if (window.__BimBamAuthPage) return;
   const STORAGE_KEY = "bimbimbambam_state_v1";
+  const CLEAN_DEFAULT_MIGRATION_KEY = "bimbimbambam_migration_clean_default_v1";
 
   const DEFAULT_STATE = {
     noAnim: true,
     lowGpu: true,
     contain: true,
-    clean: true,
+    clean: false,
     zen: false,
     miniSidebar: false,
     privacy: false,
@@ -39,7 +40,13 @@
   function loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      return raw ? { ...DEFAULT_STATE, ...JSON.parse(raw) } : { ...DEFAULT_STATE };
+      const state = raw ? { ...DEFAULT_STATE, ...JSON.parse(raw) } : { ...DEFAULT_STATE };
+      if (localStorage.getItem(CLEAN_DEFAULT_MIGRATION_KEY) !== "done") {
+        state.clean = false;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        localStorage.setItem(CLEAN_DEFAULT_MIGRATION_KEY, "done");
+      }
+      return state;
     } catch {
       return { ...DEFAULT_STATE };
     }

@@ -209,7 +209,7 @@ Workflow build installer cho branch dùng `src-tauri/tauri.ci.conf.json` để t
 
 ## Tính năng
 
-- Chế độ không animation, giảm hiệu ứng GPU, tối giản và thu gọn thanh bên.
+- Chế độ không animation, giảm hiệu ứng GPU, tùy chọn dọn giao diện (mặc định không ẩn nội dung) và thu gọn thanh bên.
 - Zen mode, làm mờ nội dung riêng tư, và tự làm mờ khi cửa sổ mất focus.
 - Giao diện OLED/Slate, trình xem ảnh, và phím tắt `Ctrl/Cmd + ,`, `K`, `B`, `Shift + F`, `Shift + M`, `Shift + S`, `Shift + R` và `1–9`.
 - Sigma Effects: glow, hiệu ứng glass nhẹ, hover nổi và particle ambient bằng `Ctrl/Cmd + Shift + S`.
