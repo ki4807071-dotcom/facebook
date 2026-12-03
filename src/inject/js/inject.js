@@ -4,6 +4,7 @@
     "click",
     (event) => {
       if (!(event.target instanceof Element)) return;
+      if (event.target.closest(".bimbam-tenor-send-button")) return;
       const link = event.target.closest("a[href]");
       if (!link || !window.__TAURI__?.core?.invoke) return;
 

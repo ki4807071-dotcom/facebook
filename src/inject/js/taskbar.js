@@ -72,6 +72,77 @@
     }
   }
 
+  function isMessengerConversation() {
+    return /^\/messages\/.+/.test(window.location.pathname);
+  }
+
+  function openTenorSearch() {
+    if (!isMessengerConversation()) {
+      showToast("Mở cuộc trò chuyện trong Messenger trước khi tìm GIF.");
+      return;
+    }
+
+    const composer =
+      document.querySelector('[role="main"] [contenteditable="true"][role="textbox"]') ||
+      document.querySelector('[role="main"] [contenteditable="true"]');
+    if (!composer) {
+      showToast("Không tìm thấy ô soạn tin nhắn.");
+      return;
+    }
+
+    const query = window.prompt("Tìm GIF trên Tenor:", "");
+    if (!query?.trim()) return;
+    const slug = encodeURIComponent(query.trim().replace(/\s+/g, "-"));
+    invoke("create_tab", {
+      url: `https://tenor.com/search/${slug}-gifs`,
+    }).catch(showError);
+  }
+
+  function sendSelectedTenorGif(gifUrl) {
+    if (!isMessengerConversation()) {
+      showToast("Không còn cuộc trò chuyện Messenger để gửi GIF.");
+      return;
+    }
+
+    const composer =
+      document.querySelector('[role="main"] [contenteditable="true"][role="textbox"]') ||
+      document.querySelector('[role="main"] [contenteditable="true"]');
+    if (!composer) {
+      showToast("Không tìm thấy ô soạn tin nhắn.");
+      return;
+    }
+    if (composer.textContent.trim() || composer.querySelector("img, video")) {
+      showToast("Gửi hoặc xóa nội dung đang soạn trước khi chọn GIF.");
+      return;
+    }
+
+    composer.focus();
+    if (!document.execCommand("insertText", false, gifUrl)) {
+      showToast("Không thể chèn link GIF vào tin nhắn.");
+      return;
+    }
+    composer.dispatchEvent(new InputEvent("input", {
+      bubbles: true,
+      inputType: "insertText",
+      data: gifUrl,
+    }));
+    window.setTimeout(() => {
+      const sendButton =
+        document.querySelector('[role="main"] [aria-label*="Send" i], [role="main"] [aria-label*="Gửi" i]') ||
+        document.querySelector('[role="main"] button[type="submit"]');
+      if (sendButton instanceof HTMLElement && !sendButton.matches(":disabled")) {
+        sendButton.click();
+      } else {
+        composer.dispatchEvent(new KeyboardEvent("keydown", {
+          key: "Enter",
+          code: "Enter",
+          bubbles: true,
+        }));
+      }
+    }, 350);
+    showToast("Đã gửi link GIF Tenor.");
+  }
+
   function renderTabs(snapshot) {
     const tabs = taskbar?.querySelector("#bimbam-tabs");
     if (!tabs) return;
@@ -541,6 +612,7 @@
     const messageCryptoButton = createButton("🔐", "Mã hóa / giải mã tin nhắn", () => {
       window.BimBam?.toggleMessageCrypto?.();
     }, "bimbam-toolbar-button");
+    const tenorGifButton = createButton("GIF", "Tìm GIF trên Tenor và gửi vào cuộc trò chuyện", openTenorSearch, "bimbam-toolbar-button");
     const soundSelect = document.createElement("select");
     soundSelect.id = "bimbam-sound-select";
     soundSelect.title = "Âm báo khi nhận tin nhắn";
@@ -569,7 +641,7 @@
 
     const actions = document.createElement("div");
     actions.className = "bimbam-toolbar-actions";
-    actions.append(addButton, downloadHistoryButton, messageCryptoButton, updateButton, soundSelect, settingsButton);
+    actions.append(addButton, downloadHistoryButton, messageCryptoButton, tenorGifButton, updateButton, soundSelect, settingsButton);
     content.append(tabs, shortcuts, actions, batteryLabel);
     taskbar.append(islandToggle, content);
     document.body.appendChild(taskbar);
@@ -610,6 +682,9 @@
     }
     window.__TAURI__.event?.listen("bimbam:tabs-updated", (event) => {
       renderTabs(event.payload);
+    });
+    window.__TAURI__.event?.listen("bimbam:send-tenor-gif", (event) => {
+      sendSelectedTenorGif(String(event.payload || ""));
     });
 
     showAura();

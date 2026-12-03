@@ -5,6 +5,7 @@ use tauri::{
 };
 use serde::{Deserialize, Serialize};
 use std::{
+    collections::HashMap,
     fs,
     path::PathBuf,
     sync::Mutex,
@@ -17,6 +18,7 @@ mod quick_reply;
 const INJECTED_CSS: &str = include_str!(concat!(env!("OUT_DIR"), "/bimbam_bundle.css"));
 const INJECTED_JS: &str = include_str!(concat!(env!("OUT_DIR"), "/bimbam_bundle.js"));
 const MESSENGER_URL: &str = "https://www.facebook.com/messages";
+const FACEBOOK_FEED_URL: &str = "https://www.facebook.com/";
 const AUTH_HASH_ITERATIONS: std::num::NonZeroU32 =
     std::num::NonZeroU32::new(120_000).expect("PBKDF2 iteration count must be nonzero");
 const PIN_SALT: [u8; 16] = [
@@ -37,6 +39,14 @@ const RECOVERY_HASH: [u8; 32] = [
     0x8b, 0xeb, 0xef, 0x02, 0xbb, 0xaa, 0x2f, 0xf8, 0x23, 0x35, 0x50, 0xd3, 0xfa, 0x2a, 0xb0,
     0xee, 0x86,
 ];
+
+fn startup_destination(auto_open_feed: bool) -> &'static str {
+    if auto_open_feed {
+        FACEBOOK_FEED_URL
+    } else {
+        MESSENGER_URL
+    }
+}
 
 #[derive(Default)]
 struct AuthState {
@@ -128,7 +138,11 @@ fn unlock_app(
 }
 
 #[tauri::command]
-fn finish_unlock(app: AppHandle, auth: State<'_, Mutex<AuthState>>) -> Result<(), String> {
+fn finish_unlock(
+    app: AppHandle,
+    auth: State<'_, Mutex<AuthState>>,
+    startup_page: State<'_, StartupPageManager>,
+) -> Result<(), String> {
     let mut auth = auth.lock().map_err(|error| error.to_string())?;
     if auth.unlocked {
         return Ok(());
@@ -136,7 +150,12 @@ fn finish_unlock(app: AppHandle, auth: State<'_, Mutex<AuthState>>) -> Result<()
     if !auth.pin_verified || !auth.question_verified {
         return Err("Hãy hoàn tất hai bước xác thực trước.".into());
     }
-    let url = tauri::Url::parse(MESSENGER_URL).map_err(|error| error.to_string())?;
+    let auto_open_feed = startup_page
+        .auto_open_feed
+        .lock()
+        .map_err(|error| error.to_string())?;
+    let url = tauri::Url::parse(startup_destination(*auto_open_feed))
+        .map_err(|error| error.to_string())?;
     app.get_webview_window("main")
         .ok_or_else(|| "Không tìm thấy cửa sổ chính.".to_string())?
         .navigate(url)
@@ -162,6 +181,7 @@ struct TabManager {
     tabs: Mutex<Vec<TabInfo>>,
     active: Mutex<String>,
     next_id: Mutex<u64>,
+    tenor_return_targets: Mutex<HashMap<String, String>>,
 }
 
 struct ThemeStyles(String);
@@ -194,6 +214,57 @@ impl MemoryTrimSettings {
 struct MemoryTrimManager {
     settings: Mutex<MemoryTrimSettings>,
     settings_path: PathBuf,
+}
+
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct StartupPageSettings {
+    auto_open_feed: bool,
+}
+
+impl Default for StartupPageSettings {
+    fn default() -> Self {
+        Self {
+            auto_open_feed: true,
+        }
+    }
+}
+
+struct StartupPageManager {
+    auto_open_feed: Mutex<bool>,
+    settings_path: PathBuf,
+}
+
+impl StartupPageManager {
+    fn load(app: &AppHandle) -> Result<Self, String> {
+        let config_dir = app
+            .path()
+            .app_config_dir()
+            .map_err(|error| error.to_string())?;
+        fs::create_dir_all(&config_dir).map_err(|error| error.to_string())?;
+        let settings_path = config_dir.join("startup-page-settings.json");
+        let settings = match fs::read_to_string(&settings_path) {
+            Ok(contents) => serde_json::from_str::<StartupPageSettings>(&contents)
+                .map_err(|error| format!("Không thể đọc cài đặt trang khởi động: {error}"))?,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                StartupPageSettings::default()
+            }
+            Err(error) => return Err(format!("Không thể đọc cài đặt trang khởi động: {error}")),
+        };
+
+        Ok(Self {
+            auto_open_feed: Mutex::new(settings.auto_open_feed),
+            settings_path,
+        })
+    }
+
+    fn save(&self, auto_open_feed: bool) -> Result<(), String> {
+        let settings = StartupPageSettings { auto_open_feed };
+        let serialized = serde_json::to_vec(&settings).map_err(|error| error.to_string())?;
+        let temporary_path = self.settings_path.with_extension("json.tmp");
+        fs::write(&temporary_path, serialized).map_err(|error| error.to_string())?;
+        fs::rename(&temporary_path, &self.settings_path).map_err(|error| error.to_string())
+    }
 }
 
 impl MemoryTrimManager {
@@ -237,6 +308,7 @@ impl Default for TabManager {
             }]),
             active: Mutex::new("main".into()),
             next_id: Mutex::new(1),
+            tenor_return_targets: Mutex::new(HashMap::new()),
         }
     }
 }
@@ -263,6 +335,19 @@ fn parse_tab_url(value: &str) -> Result<tauri::Url, String> {
         .map_err(|error| format!("Địa chỉ không hợp lệ: {error}"))?;
     if !matches!(url.scheme(), "http" | "https") || url.host_str().is_none() {
         return Err("Chỉ hỗ trợ trang web HTTP hoặc HTTPS".into());
+    }
+    Ok(url)
+}
+
+fn parse_tenor_gif_url(value: &str) -> Result<tauri::Url, String> {
+    let url = value
+        .parse::<tauri::Url>()
+        .map_err(|error| format!("Liên kết GIF không hợp lệ: {error}"))?;
+    if url.scheme() != "https"
+        || url.host_str() != Some("tenor.com")
+        || !url.path().starts_with("/view/")
+    {
+        return Err("Chỉ chấp nhận liên kết GIF từ trang Tenor.".into());
     }
     Ok(url)
 }
@@ -301,6 +386,93 @@ fn set_memory_trim_settings(
     state.save(&settings)?;
     *current = settings;
     Ok(())
+}
+
+#[tauri::command]
+fn get_auto_open_feed(state: State<'_, StartupPageManager>) -> Result<bool, String> {
+    state
+        .auto_open_feed
+        .lock()
+        .map_err(|error| error.to_string())
+        .map(|enabled| *enabled)
+}
+
+#[tauri::command]
+fn set_auto_open_feed(
+    state: State<'_, StartupPageManager>,
+    enabled: bool,
+) -> Result<(), String> {
+    let mut current = state
+        .auto_open_feed
+        .lock()
+        .map_err(|error| error.to_string())?;
+    state.save(enabled)?;
+    *current = enabled;
+    Ok(())
+}
+
+#[tauri::command]
+fn select_tenor_gif(
+    app: AppHandle,
+    window: tauri::WebviewWindow,
+    state: State<'_, TabManager>,
+    gif_url: String,
+) -> Result<(), String> {
+    let source_url = window.url().map_err(|error| error.to_string())?;
+    if source_url.scheme() != "https" || source_url.host_str() != Some("tenor.com") {
+        return Err("Chỉ có thể chọn GIF từ trang Tenor.".into());
+    }
+    let gif_url = parse_tenor_gif_url(&gif_url)?;
+    let source_label = window.label().to_string();
+    let return_label = state
+        .tenor_return_targets
+        .lock()
+        .map_err(|error| error.to_string())?
+        .get(&source_label)
+        .cloned()
+        .unwrap_or_else(|| "main".into());
+    let target_label = if app.get_webview_window(&return_label).is_some() {
+        return_label
+    } else {
+        "main".into()
+    };
+    let target = app
+        .get_webview_window(&target_label)
+        .ok_or_else(|| "Không tìm thấy cửa sổ Messenger.".to_string())?;
+    let target_url = target.url().map_err(|error| error.to_string())?;
+    if target_url.host_str() != Some("www.facebook.com")
+        || !target_url.path().starts_with("/messages/")
+    {
+        return Err("Mở cuộc trò chuyện Messenger trước khi chọn GIF.".into());
+    }
+    state
+        .tenor_return_targets
+        .lock()
+        .map_err(|error| error.to_string())?
+        .remove(&source_label);
+
+    let previous_label = state
+        .active
+        .lock()
+        .map_err(|error| error.to_string())?
+        .clone();
+    target.show().map_err(|error| error.to_string())?;
+    if previous_label != target_label {
+        if let Some(previous) = app.get_webview_window(&previous_label) {
+            previous.hide().map_err(|error| error.to_string())?;
+        }
+    }
+    target.set_focus().map_err(|error| error.to_string())?;
+    *state
+        .active
+        .lock()
+        .map_err(|error| error.to_string())? = target_label.clone();
+
+    window.close().map_err(|error| error.to_string())?;
+    target
+        .emit("bimbam:send-tenor-gif", gif_url.to_string())
+        .map_err(|error| error.to_string())?;
+    emit_tabs(&app, &state)
 }
 
 fn should_trim_memory(settings: &MemoryTrimSettings, available_bytes: u64) -> bool {
@@ -425,6 +597,7 @@ fn create_tab(
     let size = active_window
         .inner_size()
         .map_err(|error| error.to_string())?;
+    let is_tenor_tab = parsed_url.host_str() == Some("tenor.com");
 
     let new_window = tauri::WebviewWindowBuilder::new(
         &app,
@@ -455,6 +628,13 @@ fn create_tab(
     }
     new_window.set_focus().map_err(|error| error.to_string())?;
 
+    if is_tenor_tab {
+        state
+            .tenor_return_targets
+            .lock()
+            .map_err(|error| error.to_string())?
+            .insert(label.clone(), active_label.clone());
+    }
     state
         .tabs
         .lock()
@@ -527,6 +707,11 @@ fn close_tab(app: AppHandle, state: State<'_, TabManager>, label: String) -> Res
         .lock()
         .map_err(|error| error.to_string())?
         == label;
+    state
+        .tenor_return_targets
+        .lock()
+        .map_err(|error| error.to_string())?
+        .retain(|tenor_label, return_label| tenor_label != &label && return_label != &label);
     if was_active {
         let next = app
             .get_webview_window(&next_label)
@@ -709,6 +894,9 @@ pub fn run() {
             open_external_url,
             unlock_app,
             finish_unlock,
+            get_auto_open_feed,
+            set_auto_open_feed,
+            select_tenor_gif,
             get_autostart_enabled,
             set_autostart_enabled,
             get_memory_trim_settings,
@@ -723,6 +911,9 @@ pub fn run() {
             let memory_trim = MemoryTrimManager::load(app.handle())
                 .map_err(std::io::Error::other)?;
             app.manage(memory_trim);
+            let startup_page =
+                StartupPageManager::load(app.handle()).map_err(std::io::Error::other)?;
+            app.manage(startup_page);
             start_memory_trim_monitor(app.handle().clone());
             let custom_css =
                 load_custom_theme_css(app.handle()).map_err(std::io::Error::other)?;
@@ -873,7 +1064,26 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
-    use super::{should_trim_memory, verify_auth_credential, AuthState, MemoryTrimSettings};
+    use super::{
+        parse_tenor_gif_url, should_trim_memory, startup_destination, verify_auth_credential,
+        AuthState, MemoryTrimSettings, StartupPageSettings, FACEBOOK_FEED_URL, MESSENGER_URL,
+    };
+
+    #[test]
+    fn startup_destination_uses_the_saved_feed_preference() {
+        let settings = StartupPageSettings::default();
+        assert!(settings.auto_open_feed);
+        assert_eq!(startup_destination(settings.auto_open_feed), FACEBOOK_FEED_URL);
+        assert_eq!(startup_destination(false), MESSENGER_URL);
+    }
+
+    #[test]
+    fn accepts_only_tenor_gif_share_links() {
+        assert!(parse_tenor_gif_url("https://tenor.com/view/cat-gif-123").is_ok());
+        assert!(parse_tenor_gif_url("https://tenor.com/search/cat-gifs").is_err());
+        assert!(parse_tenor_gif_url("https://example.com/view/cat-gif-123").is_err());
+        assert!(parse_tenor_gif_url("http://tenor.com/view/cat-gif-123").is_err());
+    }
 
     #[test]
     fn resets_authentication_when_reopening_window() {

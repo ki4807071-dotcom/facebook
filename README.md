@@ -221,6 +221,8 @@ Workflow build installer cho branch dùng `src-tauri/tauri.ci.conf.json` để t
 - Logo ứng dụng hiển thị trong khay hệ thống khi cửa sổ được ẩn; bấm biểu tượng để mở lại.
 - Tự kiểm tra phiên bản mới từ GitHub và hiện banner “Cập nhật ngay”; mục “Kiểm tra cập nhật” trong biểu tượng khay cho phép kiểm tra thủ công.
 - Màn khóa cục bộ hai bước khi mở ứng dụng (mật khẩu và câu hỏi bảo mật); đây là lớp riêng tư tiện dụng, không thay thế đăng nhập hoặc mã hóa của Windows.
+- Tùy chọn tự mở Facebook Bảng tin để hiện ô tạo bài viết sau khi xác thực; có thể tắt trong **Cài đặt → Hệ thống** để mở Messenger.
+- Tìm GIF trên Tenor ngay từ thanh công cụ Messenger; chọn **Gửi GIF** trên kết quả để gửi liên kết Tenor vào cuộc trò chuyện hiện tại.
 - Hiệu ứng chào khi xác thực xong; công cụ mã hóa/giải mã thủ công dùng AES-GCM 256-bit và PBKDF2, không lưu mật khẩu mã hóa.
 - Một số URL có dấu hiệu theo dõi bị chặn trong quá trình điều hướng.
 - Single-instance đưa cửa sổ đang chạy lên trước; có thể bật autostart trong cài đặt.

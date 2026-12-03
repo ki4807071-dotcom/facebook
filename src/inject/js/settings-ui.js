@@ -183,6 +183,11 @@
         ${sectionIntro("Hệ thống", "Cập nhật ứng dụng và tùy chọn khởi động.")}
         <div class="bimbam-settings-card">
           <label class="bimbam-setting-row">
+            <span class="bimbam-setting-copy"><strong>Tự mở Bảng tin khi khởi động</strong><small>Hiện ô tạo bài viết như ảnh ngay khi mở ứng dụng.</small></span>
+            <input id="bimbam-auto-open-feed" class="bimbam-switch" type="checkbox" />
+          </label>
+          <p id="bimbam-auto-open-feed-status" class="bimbam-inline-status"></p>
+          <label class="bimbam-setting-row">
             <span class="bimbam-setting-copy"><strong>Khởi động cùng hệ thống</strong><small>Mở BimBimBamBam khi đăng nhập máy tính.</small></span>
             <input id="bimbam-autostart" class="bimbam-switch" type="checkbox" />
           </label>
@@ -263,6 +268,7 @@
 
     const updateButton = modal.querySelector("#bimbam-check-update");
     updateButton.onclick = () => window.BimBam.checkForUpdate?.(true);
+    configureAutoOpenFeed();
     configureAutostart();
     selectSection(activeSection);
     updateSaveStatus();
@@ -327,6 +333,54 @@
         input.checked = !enabled;
         status.textContent = "Không thể lưu cài đặt khởi động.";
         console.error("Could not update autostart setting:", error);
+      } finally {
+        input.disabled = false;
+      }
+    };
+  }
+
+  function configureAutoOpenFeed() {
+    const input = modal?.querySelector("#bimbam-auto-open-feed");
+    const status = modal?.querySelector("#bimbam-auto-open-feed-status");
+    const invoke = window.__TAURI__?.core?.invoke;
+    if (!input || !status) return;
+    if (!invoke) {
+      input.disabled = true;
+      status.textContent = "Tùy chọn này chỉ có trong ứng dụng desktop.";
+      return;
+    }
+
+    input.disabled = true;
+    status.textContent = "Đang tải trạng thái…";
+    invoke("get_auto_open_feed")
+      .then((enabled) => {
+        if (!input.isConnected) return;
+        input.checked = enabled;
+        input.disabled = false;
+        status.textContent = enabled
+          ? "Đang bật. Ứng dụng sẽ mở Bảng tin sau khi xác thực."
+          : "Đang tắt. Ứng dụng sẽ mở Messenger sau khi xác thực.";
+      })
+      .catch((error) => {
+        if (!input.isConnected) return;
+        input.disabled = true;
+        status.textContent = "Không thể đọc cài đặt trang khởi động.";
+        console.error("Could not read startup page setting:", error);
+      });
+
+    input.onchange = async () => {
+      const enabled = input.checked;
+      input.disabled = true;
+      status.textContent = "Đang lưu…";
+      try {
+        await invoke("set_auto_open_feed", { enabled });
+        status.textContent = enabled
+          ? "Đã bật. Bảng tin sẽ mở vào lần khởi động ứng dụng tiếp theo."
+          : "Đã tắt. Messenger sẽ mở vào lần khởi động ứng dụng tiếp theo.";
+      } catch (error) {
+        input.checked = !enabled;
+        status.textContent = "Không thể lưu cài đặt trang khởi động.";
+        console.error("Could not update startup page setting:", error);
       } finally {
         input.disabled = false;
       }
