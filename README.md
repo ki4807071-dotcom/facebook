@@ -1,6 +1,6 @@
 # <img src="src-tauri/icons/icon.png" alt="Logo BimBimBamBam" width="48" valign="middle"> BimBimBamBam
 
-Ứng dụng desktop Tauri mở Messenger trong webview và bổ sung các tùy chọn giao diện, phím tắt, làm mờ nội dung, chế độ xem ảnh, cùng hiệu ứng mặt cười tương tác và con trỏ tùy chỉnh trên Facebook. Trong **Cài đặt → Giao diện**, có thể chọn ảnh Ferrari/Verity và bật hoặc tắt riêng từng hiệu ứng. Các tiện ích soạn thảo gồm chế độ giảm xao nhãng, bộ đếm ký tự và tùy chọn lưu/khôi phục nháp cục bộ.
+Ứng dụng desktop Tauri mở Messenger trong webview và bổ sung các tùy chọn giao diện, phím tắt, làm mờ nội dung, chế độ xem ảnh và bộ lọc bài viết trên Facebook. Các tiện ích soạn thảo gồm chế độ giảm xao nhãng, bộ đếm ký tự và tùy chọn lưu/khôi phục nháp cục bộ.
 
 ## Yêu cầu
 
@@ -211,6 +211,7 @@ Workflow build installer cho branch dùng `src-tauri/tauri.ci.conf.json` để t
 
 - Chế độ không animation, giảm hiệu ứng GPU, tùy chọn dọn giao diện (mặc định không ẩn nội dung), Focus Mode và thu gọn thanh bên.
 - Zen mode, làm mờ nội dung riêng tư, tự làm mờ khi cửa sổ mất focus, và nút thu gọn bài viết dài có thể mở lại.
+- Bộ lọc cục bộ trên các bài đang tải: bật/tắt trong **Cài đặt → Giao diện**, tùy chọn làm mờ hoặc ẩn mặc định, loại bài mặc định và từ khóa chặn; bài không khớp có thể làm mờ hoặc ẩn tạm thời và mở lại bất cứ lúc nào.
 - Khi soạn bài hoặc tin nhắn, có thể bật chế độ giảm xao nhãng và bộ đếm ký tự. Lưu nháp cục bộ là tùy chọn riêng, mặc định tắt; nháp hết hạn sau 7 ngày và bị xóa khi tắt tùy chọn.
 - Giao diện OLED/Slate, trình xem ảnh, và phím tắt `Ctrl/Cmd + ,`, `K`, `B`, `Shift + F`, `Shift + M`, `Shift + S`, `Shift + R` và `1–9`.
 - Sigma Effects: glow, hiệu ứng glass nhẹ, hover nổi và particle ambient bằng `Ctrl/Cmd + Shift + S`.
@@ -223,6 +224,7 @@ Workflow build installer cho branch dùng `src-tauri/tauri.ci.conf.json` để t
 - Tự kiểm tra phiên bản mới từ GitHub và hiện banner “Cập nhật ngay”; mục “Kiểm tra cập nhật” trong biểu tượng khay cho phép kiểm tra thủ công.
 - Màn khóa cục bộ hai bước khi mở ứng dụng (mật khẩu và câu hỏi bảo mật); đây là lớp riêng tư tiện dụng, không thay thế đăng nhập hoặc mã hóa của Windows.
 - Tùy chọn tự mở Facebook Bảng tin để hiện ô tạo bài viết sau khi xác thực; có thể tắt trong **Cài đặt → Hệ thống** để mở Messenger.
+- Cài đặt được chia theo Tổng quan, Giao diện, Riêng tư, Hiệu năng, Tin nhắn và Hệ thống; có thể xóa nháp cục bộ, bật/tắt tự lưu cài đặt và khôi phục mọi tùy chọn về mặc định.
 - Tìm GIF trên Tenor ngay từ thanh công cụ Messenger; chọn **Gửi GIF** trên kết quả để gửi liên kết Tenor vào cuộc trò chuyện hiện tại.
 - Hiệu ứng chào khi xác thực xong; công cụ mã hóa/giải mã thủ công dùng AES-GCM 256-bit và PBKDF2, không lưu mật khẩu mã hóa.
 - Một số URL có dấu hiệu theo dõi bị chặn trong quá trình điều hướng.

@@ -13,13 +13,15 @@
     typingFocus: false,
     characterCount: true,
     saveDraftsLocally: false,
+    feedFilterEnabled: false,
+    feedFilterHideNonmatches: false,
+    feedFilterMode: "dim",
+    feedFilterDefaultType: "all",
+    feedFilterBlockedKeywords: "",
     miniSidebar: false,
     privacy: false,
     autoBlurOnUnfocus: false,
     sigmaMode: false,
-    smileyEnabled: true,
-    customCursorEnabled: true,
-    cursorImage: "ferrari",
     theme: "default",
     safeMode: false,
     autoMemoryTrim: true,
@@ -61,6 +63,7 @@
 
   function saveState(nextState) {
     try {
+      if (nextState.autoSaveSettings === false) return;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
       window.dispatchEvent(new CustomEvent("bimbam:settings-saved", {
         detail: { savedAt: Date.now() },
@@ -130,6 +133,15 @@
 
   window.BimBam.toggleFlag = (key) => {
     window.BimBam.setState({ [key]: !currentState[key] });
+  };
+
+  window.BimBam.resetState = () => {
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {}
+    currentState = { ...DEFAULT_STATE };
+    syncDomClasses();
+    window.dispatchEvent(new CustomEvent("bimbam:state-changed", { detail: currentState }));
   };
 
   function focusComposerSoon() {

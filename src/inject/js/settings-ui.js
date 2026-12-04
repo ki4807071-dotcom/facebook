@@ -24,11 +24,11 @@
       { key: "typingFocus", label: "Không làm phiền khi đang gõ", hint: "Tạm ẩn thông báo nổi và cột phụ khi soạn bài hoặc tin nhắn." },
       { key: "characterCount", label: "Đếm ký tự khi soạn", hint: "Hiện số ký tự; đánh dấu nội dung trên 5.000 ký tự là rất dài." },
       { key: "saveDraftsLocally", label: "Lưu nháp trên thiết bị", hint: "Tự lưu bản nháp tối đa 7 ngày. Tắt tùy chọn này để xóa các nháp đã lưu." },
+      { key: "feedFilterEnabled", label: "Bộ lọc bài viết trên Bảng tin", hint: "Hiện bảng lọc/tìm kiếm cho bài đang tải trên Facebook." },
+      { key: "feedFilterHideNonmatches", label: "Ẩn bài không khớp mặc định", hint: "Khi bật, bài không khớp sẽ bị ẩn thay vì chỉ làm mờ." },
       { key: "miniSidebar", label: "Mini Sidebar", hint: "Thu gọn thanh bên · Ctrl/Cmd + Shift + M." },
       { key: "zen", label: "Zen Mode", hint: "Tập trung vào cuộc trò chuyện · Ctrl/Cmd + Shift + F." },
       { key: "sigmaMode", label: "Sigma Effects", hint: "Bật hiệu ứng con trỏ và ambient." },
-      { key: "smileyEnabled", label: "Hiện Verity", hint: "Bật hoặc tắt mặt cười có thể kéo và bấm." },
-      { key: "customCursorEnabled", label: "Bật ảnh chuột tùy chỉnh", hint: "Hiện ảnh con trỏ đã chọn thay con trỏ hệ thống." },
       { key: "dynamicIsland", label: "Dynamic Island", hint: "Hiện thanh công cụ nhanh." },
       { key: "autoHideLandscape", label: "Tự ẩn khi xoay ngang", hint: "Thu gọn thanh công cụ trên màn hình ngang." },
     ],
@@ -39,6 +39,7 @@
     performance: [
       { key: "autoMemoryTrim", label: "Tối ưu RAM ứng dụng", hint: "Chỉ giải phóng working set của chính ứng dụng." },
       { key: "batterySaver", label: "Tiết kiệm pin", hint: "Giảm hiệu ứng khi pin dưới 20%." },
+      { key: "autoSaveSettings", label: "Tự lưu cài đặt", hint: "Lưu các tùy chọn trong hồ sơ trình duyệt trên thiết bị." },
       { key: "safeMode", label: "Safe Mode", hint: "Tắt các tùy chỉnh giao diện · Ctrl/Cmd + Shift + R." },
     ],
     messaging: [
@@ -131,13 +132,26 @@
             ${selectField("bimbam-island-size", "Kích thước", state.islandSize, [["small", "Nhỏ"], ["medium", "Vừa"], ["large", "Lớn"]])}
           </div>
         </div>
+        <div class="bimbam-settings-card">
+          ${sectionIntro("Sao lưu và khôi phục", "Quản lý dữ liệu cài đặt và nháp cục bộ của tiện ích.")}
+          <div class="bimbam-settings-actions">
+            <div><strong>Xóa nháp đã lưu</strong><small>Chỉ xóa nháp soạn bài/tin nhắn lưu trong trình duyệt.</small></div>
+            <button id="bimbam-clear-drafts" class="bimbam-secondary-button" type="button">Xóa nháp</button>
+          </div>
+          <div class="bimbam-settings-actions">
+            <div><strong>Khôi phục mặc định</strong><small>Đưa mọi tùy chọn về trạng thái ban đầu.</small></div>
+            <button id="bimbam-reset-settings" class="bimbam-secondary-button" type="button">Khôi phục</button>
+          </div>
+        </div>
       </section>
 
       <section class="bimbam-settings-pane" data-pane="appearance" hidden>
         ${sectionIntro("Giao diện", "Tùy chỉnh Messenger, Focus Mode và thanh công cụ theo cách bạn làm việc.")}
         <div class="bimbam-settings-card">
           ${selectField("bimbam-theme-select", "Chủ đề", state.theme, [["default", "Mặc định"], ["oled", "OLED đen"], ["slate", "Slate tối giản"]])}
-          ${selectField("bimbam-cursor-image", "Ảnh con trỏ", state.cursorImage, [["ferrari", "Ferrari"], ["smiley", "Verity"]])}
+          ${selectField("bimbam-feed-filter-mode", "Cách xử lý bài không khớp", state.feedFilterMode, [["dim", "Làm mờ nhẹ"], ["hidden", "Ẩn bài"]])}
+          ${selectField("bimbam-feed-filter-default-type", "Loại bài mặc định", state.feedFilterDefaultType, [["all", "Mọi loại nội dung"], ["video", "Có video"], ["image", "Có ảnh"], ["link", "Có liên kết ngoài"]])}
+          ${textField("bimbam-feed-filter-blocked", "Từ khóa chặn, phân cách bằng dấu phẩy", state.feedFilterBlockedKeywords, "ví dụ: quảng cáo, clickbait, giveaway")}
           ${toggleRows(state, "appearance")}
         </div>
       </section>
@@ -242,8 +256,44 @@
     modal.querySelector("#bimbam-theme-select").onchange = (event) => {
       window.BimBam.setState({ theme: event.target.value });
     };
-    modal.querySelector("#bimbam-cursor-image").onchange = (event) => {
-      window.BimBam.setState({ cursorImage: event.target.value });
+    const clearDraftsButton = modal.querySelector("#bimbam-clear-drafts");
+    if (clearDraftsButton) {
+      clearDraftsButton.onclick = () => {
+        let deleted = 0;
+        try {
+          for (let index = localStorage.length - 1; index >= 0; index -= 1) {
+            const key = localStorage.key(index);
+            if (key?.startsWith("bimbam_composer_draft_v1:")) {
+              localStorage.removeItem(key);
+              deleted += 1;
+            }
+          }
+          window.BimBam.showToast?.(
+            deleted ? `Đã xóa ${deleted} nháp cục bộ.` : "Không có nháp cục bộ để xóa."
+          );
+        } catch (error) {
+          window.BimBam.showToast?.("Không thể xóa nháp cục bộ.");
+          console.error("Could not clear local drafts:", error);
+        }
+      };
+    }
+    const resetButton = modal.querySelector("#bimbam-reset-settings");
+    if (resetButton) {
+      resetButton.onclick = () => {
+        if (!window.confirm("Khôi phục mọi cài đặt BimBimBamBam về mặc định?")) return;
+        window.BimBam.resetState?.();
+        renderModalContent();
+        window.BimBam.showToast?.("Đã khôi phục cài đặt mặc định.");
+      };
+    }
+    modal.querySelector("#bimbam-feed-filter-mode").onchange = (event) => {
+      window.BimBam.setState({ feedFilterMode: event.target.value });
+    };
+    modal.querySelector("#bimbam-feed-filter-default-type").onchange = (event) => {
+      window.BimBam.setState({ feedFilterDefaultType: event.target.value });
+    };
+    modal.querySelector("#bimbam-feed-filter-blocked").onchange = (event) => {
+      window.BimBam.setState({ feedFilterBlockedKeywords: event.target.value.trim() });
     };
     modal.querySelector("#bimbam-island-position").onchange = (event) => {
       window.BimBam.setState({ islandPosition: event.target.value });

@@ -27,7 +27,7 @@
   function isComposer(target) {
     return target instanceof HTMLElement &&
       target.matches(EDITOR_SELECTOR) &&
-      !target.closest("#bimbam-settings-modal, #bimbam-ferrari-effects, [data-bimbam-ui]");
+      !target.closest("#bimbam-settings-modal, [data-bimbam-ui]");
   }
 
   function getText(editor) {

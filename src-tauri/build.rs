@@ -26,56 +26,6 @@ fn collect_files(dir: &Path, ext: &str, out: &mut String) {
     }
 }
 
-fn base64_encode(bytes: &[u8]) -> String {
-    const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut encoded = String::with_capacity(bytes.len().div_ceil(3) * 4);
-
-    for chunk in bytes.chunks(3) {
-        let first = chunk[0] as u32;
-        let second = chunk.get(1).copied().unwrap_or_default() as u32;
-        let third = chunk.get(2).copied().unwrap_or_default() as u32;
-        let value = (first << 16) | (second << 8) | third;
-
-        encoded.push(TABLE[((value >> 18) & 0x3f) as usize] as char);
-        encoded.push(TABLE[((value >> 12) & 0x3f) as usize] as char);
-        encoded.push(if chunk.len() > 1 {
-            TABLE[((value >> 6) & 0x3f) as usize] as char
-        } else {
-            '='
-        });
-        encoded.push(if chunk.len() > 2 {
-            TABLE[(value & 0x3f) as usize] as char
-        } else {
-            '='
-        });
-    }
-
-    encoded
-}
-
-fn append_effect_assets(js_bundle: &mut String, assets_dir: &Path) {
-    js_bundle.push_str(
-        "if ([\"facebook.com\", \"www.facebook.com\", \"m.facebook.com\"].includes(window.location.hostname)) {\nwindow.__BimBamEffectAssets = {\n",
-    );
-
-    for (name, filename, mime_type) in [
-        ("smiley", "smiley.png", "image/png"),
-        ("car", "ferrari-cutout.png", "image/png"),
-        ("sound", "meme-sound.mp4", "video/mp4"),
-    ] {
-        let path = assets_dir.join(filename);
-        println!("cargo:rerun-if-changed={}", path.display());
-        let bytes = fs::read(&path)
-            .unwrap_or_else(|error| panic!("failed to read {}: {error}", path.display()));
-        js_bundle.push_str(&format!(
-            "  {name}: URL.createObjectURL(new Blob([Uint8Array.from(atob(\"{}\"), (character) => character.charCodeAt(0))], {{ type: \"{mime_type}\" }})),\n",
-            base64_encode(&bytes),
-        ));
-    }
-
-    js_bundle.push_str("};\n}\n");
-}
-
 fn main() {
     let manifest_dir =
         PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR is not set"));
@@ -87,7 +37,6 @@ fn main() {
     let mut js_bundle = String::new();
 
     collect_files(&injection_dir.join("css"), "css", &mut css_bundle);
-    append_effect_assets(&mut js_bundle, &injection_dir.join("assets"));
     collect_files(&injection_dir.join("js"), "js", &mut js_bundle);
 
     fs::write(out_dir.join("bimbam_bundle.css"), css_bundle)
