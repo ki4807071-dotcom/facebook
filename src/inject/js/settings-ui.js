@@ -26,6 +26,8 @@
       { key: "saveDraftsLocally", label: "Lưu nháp trên thiết bị", hint: "Tự lưu bản nháp tối đa 7 ngày. Tắt tùy chọn này để xóa các nháp đã lưu." },
       { key: "feedFilterEnabled", label: "Bộ lọc bài viết trên Bảng tin", hint: "Hiện bảng lọc/tìm kiếm cho bài đang tải trên Facebook." },
       { key: "feedFilterHideNonmatches", label: "Ẩn bài không khớp mặc định", hint: "Khi bật, bài không khớp sẽ bị ẩn thay vì chỉ làm mờ." },
+      { key: "markRecentDuplicates", label: "Đánh dấu bài đã thấy", hint: "Đối chiếu cục bộ trong 7 ngày; chỉ lưu mã băm và thời gian, không lưu nội dung bài." },
+      { key: "markDownloadLinks", label: "Đánh dấu liên kết tải xuống", hint: "Gắn nhãn tệp và liên kết tài liệu bên ngoài trong bài viết." },
       { key: "miniSidebar", label: "Mini Sidebar", hint: "Thu gọn thanh bên · Ctrl/Cmd + Shift + M." },
       { key: "zen", label: "Zen Mode", hint: "Tập trung vào cuộc trò chuyện · Ctrl/Cmd + Shift + F." },
       { key: "sigmaMode", label: "Sigma Effects", hint: "Bật hiệu ứng con trỏ và ambient." },

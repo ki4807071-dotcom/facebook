@@ -18,6 +18,8 @@
     feedFilterMode: "dim",
     feedFilterDefaultType: "all",
     feedFilterBlockedKeywords: "",
+    markRecentDuplicates: false,
+    markDownloadLinks: false,
     miniSidebar: false,
     privacy: false,
     autoBlurOnUnfocus: false,

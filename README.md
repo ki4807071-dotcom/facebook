@@ -212,6 +212,7 @@ Workflow build installer cho branch dùng `src-tauri/tauri.ci.conf.json` để t
 - Chế độ không animation, giảm hiệu ứng GPU, tùy chọn dọn giao diện (mặc định không ẩn nội dung), Focus Mode và thu gọn thanh bên.
 - Zen mode, làm mờ nội dung riêng tư, tự làm mờ khi cửa sổ mất focus, và nút thu gọn bài viết dài có thể mở lại.
 - Bộ lọc cục bộ trên các bài đang tải: bật/tắt trong **Cài đặt → Giao diện**, tùy chọn làm mờ hoặc ẩn mặc định, loại bài mặc định và từ khóa chặn; bài không khớp có thể làm mờ hoặc ẩn tạm thời và mở lại bất cứ lúc nào.
+- Có thể tùy chọn đánh dấu bài đã thấy gần đây (chỉ lưu mã băm cục bộ trong 7 ngày) và gắn nhãn liên kết tệp tải xuống trong **Cài đặt → Giao diện**.
 - Khi soạn bài hoặc tin nhắn, có thể bật chế độ giảm xao nhãng và bộ đếm ký tự. Lưu nháp cục bộ là tùy chọn riêng, mặc định tắt; nháp hết hạn sau 7 ngày và bị xóa khi tắt tùy chọn.
 - Giao diện OLED/Slate, trình xem ảnh, và phím tắt `Ctrl/Cmd + ,`, `K`, `B`, `Shift + F`, `Shift + M`, `Shift + S`, `Shift + R` và `1–9`.
 - Sigma Effects: glow, hiệu ứng glass nhẹ, hover nổi và particle ambient bằng `Ctrl/Cmd + Shift + S`.
