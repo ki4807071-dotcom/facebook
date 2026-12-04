@@ -1,4 +1,5 @@
 (() => {
+  if (window.__BimBamAuthPage) return;
   let cursor = null;
   let pointerTimer = null;
   let lastParticleAt = 0;

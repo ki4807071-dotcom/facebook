@@ -1,4 +1,5 @@
 (() => {
+  if (window.__BimBamAuthPage) return;
   let overlay = null;
   let scale = 1;
   let rotation = 0;

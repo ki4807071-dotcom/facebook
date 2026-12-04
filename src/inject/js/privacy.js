@@ -1,4 +1,5 @@
 (() => {
+  if (window.__BimBamAuthPage) return;
   let prevPrivacyBeforeBlur = null;
 
   window.addEventListener("blur", () => {
