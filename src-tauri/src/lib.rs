@@ -740,6 +740,60 @@ fn is_blocked_tracker(url: &str) -> bool {
     !BLOCKED_PATTERNS.iter().any(|pattern| url.contains(pattern))
 }
 
+#[derive(Deserialize, Serialize)]
+struct LatestGitHubRelease {
+    tag_name: String,
+    name: Option<String>,
+    body: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct GitHubApiError {
+    message: String,
+}
+
+#[tauri::command]
+async fn get_latest_release() -> Result<LatestGitHubRelease, String> {
+    if rustls::crypto::CryptoProvider::get_default().is_none() {
+        let _ = rustls::crypto::ring::default_provider().install_default();
+    }
+
+    let response = reqwest::Client::builder()
+        .user_agent(concat!("BimBimBamBam/", env!("CARGO_PKG_VERSION")))
+        .timeout(Duration::from_secs(12))
+        .build()
+        .map_err(|error| format!("Không thể khởi tạo kết nối GitHub: {error}"))?
+        .get("https://api.github.com/repos/ki4807071-dotcom/facebook/releases/latest")
+        .header(reqwest::header::ACCEPT, "application/vnd.github+json")
+        .send()
+        .await
+        .map_err(|error| format!("Không thể kết nối đến GitHub: {error}"))?;
+
+    if !response.status().is_success() {
+        let status = response.status();
+        let message = response
+            .json::<GitHubApiError>()
+            .await
+            .map(|error| error.message)
+            .unwrap_or_default();
+        return Err(if message.is_empty() {
+            format!("GitHub API trả về HTTP {status}")
+        } else {
+            format!("GitHub API trả về HTTP {status}: {message}")
+        });
+    }
+
+    let release = response
+        .json::<LatestGitHubRelease>()
+        .await
+        .map_err(|error| format!("Không thể đọc thông tin bản phát hành GitHub: {error}"))?;
+    if release.tag_name.trim().is_empty() {
+        return Err("GitHub không trả về mã phiên bản bản phát hành.".into());
+    }
+
+    Ok(release)
+}
+
 #[tauri::command]
 async fn open_external_url(app: tauri::AppHandle, url: String) -> Result<(), String> {
     use tauri_plugin_opener::OpenerExt;
@@ -864,6 +918,7 @@ pub fn run() {
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .invoke_handler(tauri::generate_handler![
             open_external_url,
+            get_latest_release,
             unlock_app,
             finish_unlock,
             get_auto_open_feed,

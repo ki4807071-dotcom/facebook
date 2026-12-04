@@ -17,6 +17,21 @@ html.bimbam-mini-sidebar [role="navigation"] {
   max-width: 76px !important;
 }
 
+html.bimbam-focus-mode [role="complementary"],
+html.bimbam-focus-mode [data-pagelet^="RightRail"],
+html.bimbam-focus-mode [aria-label*="Sponsored" i],
+html.bimbam-focus-mode [aria-label*="Được tài trợ" i],
+html.bimbam-focus-mode [aria-label*="People you may know" i],
+html.bimbam-focus-mode [aria-label*="Người bạn có thể biết" i],
+html.bimbam-focus-mode [aria-label*="Suggested for you" i],
+html.bimbam-focus-mode [aria-label*="Gợi ý cho bạn" i],
+html.bimbam-focus-mode [role="dialog"][aria-label*="chat" i],
+html.bimbam-focus-mode [role="dialog"][aria-label*="trò chuyện" i],
+html.bimbam-focus-mode [role="navigation"][aria-label*="secondary" i],
+html.bimbam-focus-mode [role="navigation"][aria-label*="phụ" i] {
+  display: none !important;
+}
+
 html.bimbam-mini-sidebar [role="navigation"] [role="listitem"] span:not(:has(img)):not(:has(svg)) {
   display: none !important;
 }
@@ -30,4 +45,26 @@ html.bimbam-privacy [role="navigation"] [role="listitem"] [dir="auto"] {
 html.bimbam-privacy [role="main"] [role="row"]:hover [dir="auto"],
 html.bimbam-privacy [role="navigation"] [role="listitem"]:hover [dir="auto"] {
   filter: blur(0) !important;
+}
+
+[data-bimbam-post-collapsed="true"] {
+  max-height: 12rem !important;
+  overflow: hidden !important;
+  position: relative !important;
+}
+
+.bimbam-post-collapse-button {
+  display: block;
+  margin: 6px 0 12px;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: rgba(24, 119, 242, 0.1);
+  color: #1877f2;
+  cursor: pointer;
+  font: 600 13px/1.4 system-ui, sans-serif;
+}
+
+.bimbam-post-collapse-button:hover {
+  background: rgba(24, 119, 242, 0.18);
 }

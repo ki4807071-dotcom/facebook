@@ -1,0 +1,55 @@
+#bimbam-composer-counter,
+#bimbam-composer-draft {
+  position: fixed;
+  z-index: 999988;
+  box-sizing: border-box;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  background: rgba(22, 25, 32, 0.96);
+  color: #e5e7eb;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.24);
+  font: 12px/1.4 system-ui, sans-serif;
+}
+
+#bimbam-composer-counter {
+  padding: 5px 8px;
+  pointer-events: none;
+}
+
+#bimbam-composer-counter.is-long {
+  border-color: rgba(245, 158, 11, 0.6);
+  color: #fbbf24;
+}
+
+#bimbam-composer-draft {
+  display: flex;
+  gap: 5px;
+  padding: 4px;
+}
+
+#bimbam-composer-draft[hidden],
+#bimbam-composer-counter[hidden] {
+  display: none;
+}
+
+#bimbam-composer-draft button {
+  padding: 4px 7px;
+  border: 0;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.1);
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+
+#bimbam-composer-draft button:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+html.bimbam-typing-focus #bimbam-island-toast,
+html.bimbam-typing-focus #bimbam-update-toast,
+html.bimbam-typing-focus #bimbam-update-banner,
+html.bimbam-typing-focus [role="complementary"] {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}

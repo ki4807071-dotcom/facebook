@@ -3,7 +3,6 @@
   const CACHE_KEY = "bimbimbambam_signed_update_check_v2";
   const CACHE_TTL = 6 * 60 * 60 * 1000;
   const RELEASES_URL = "https://github.com/ki4807071-dotcom/facebook/releases/latest";
-  const RELEASES_API_URL = "https://api.github.com/repos/ki4807071-dotcom/facebook/releases/latest";
 
   let banner = null;
   let toast = null;
@@ -88,14 +87,28 @@
     if (!banner) {
       banner = document.createElement("div");
       banner.id = "bimbam-update-banner";
+      banner.setAttribute("role", "dialog");
+      banner.setAttribute("aria-modal", "true");
+      banner.setAttribute("aria-labelledby", "bimbam-update-title");
+      banner.addEventListener("click", (event) => {
+        if (event.target === banner) banner.style.display = "none";
+      });
+      banner.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") banner.style.display = "none";
+      });
       document.body.appendChild(banner);
     }
 
+    const dialog = document.createElement("section");
+    dialog.className = "bimbam-update-dialog";
     const title = document.createElement("strong");
+    title.id = "bimbam-update-title";
     title.textContent = `Có bản cập nhật ${update.version}`;
     const notes = document.createElement("span");
     notes.className = "bimbam-update-notes";
-    notes.textContent = update.notes || "";
+    notes.textContent = update.notes || "Phiên bản mới đã sẵn sàng để tải.";
+    const actions = document.createElement("div");
+    actions.className = "bimbam-update-actions";
     const installButton = document.createElement("button");
     installButton.id = "bimbam-update-download";
     installButton.type = "button";
@@ -103,8 +116,7 @@
     const closeButton = document.createElement("button");
     closeButton.id = "bimbam-update-close";
     closeButton.type = "button";
-    closeButton.title = "Đóng";
-    closeButton.textContent = "×";
+    closeButton.textContent = "Để sau";
 
     closeButton.onclick = () => {
       banner.style.display = "none";
@@ -113,7 +125,9 @@
       await openReleasePage();
     };
 
-    banner.replaceChildren(title, notes, installButton, closeButton);
+    actions.append(installButton, closeButton);
+    dialog.append(title, notes, actions);
+    banner.replaceChildren(dialog);
     banner.style.display = "flex";
   }
 
@@ -133,13 +147,11 @@
     }
 
     try {
-      const response = await fetch(RELEASES_API_URL, {
-        headers: { Accept: "application/vnd.github+json" },
-        cache: "no-store",
-      });
-      if (!response.ok) throw new Error(`GitHub API: ${response.status}`);
-      const release = await response.json();
-      const latest = String(release.tag_name || release.name || "").replace(/^v/i, "");
+      const invoke = window.__TAURI__?.core?.invoke;
+      if (!invoke) throw new Error("Ứng dụng chưa sẵn sàng để kiểm tra cập nhật.");
+      const release = await invoke("get_latest_release");
+      const latest = String(release?.tag_name || release?.name || "").replace(/^v/i, "");
+      if (!latest) throw new Error("GitHub không trả về phiên bản mới nhất.");
       const current = String(window.BimBam.appVersion || "0.0.0").replace(/^v/i, "");
       const parts = (value) => value.split(".").map((part) => Number.parseInt(part, 10) || 0);
       const latestParts = parts(latest);
@@ -164,7 +176,7 @@
       else if (force) showToast("Ứng dụng đang là bản mới nhất");
     } catch (error) {
       console.error("Không thể kiểm tra cập nhật:", error);
-      if (force) showToast("Không thể kiểm tra cập nhật lúc này");
+      if (force) showToast(`Không thể kiểm tra cập nhật: ${errorDetails(error)}`);
     }
   }
 

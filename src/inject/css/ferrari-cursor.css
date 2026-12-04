@@ -22,6 +22,10 @@
   will-change: left, top, transform;
 }
 
+#bimbam-ferrari-smiley[hidden] {
+  display: none;
+}
+
 #bimbam-ferrari-smiley.is-positioned {
   bottom: auto;
   transform: translate(-50%, -50%);

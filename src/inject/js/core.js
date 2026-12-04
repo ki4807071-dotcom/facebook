@@ -9,10 +9,17 @@
     contain: true,
     clean: false,
     zen: false,
+    focusMode: false,
+    typingFocus: false,
+    characterCount: true,
+    saveDraftsLocally: false,
     miniSidebar: false,
     privacy: false,
     autoBlurOnUnfocus: false,
     sigmaMode: false,
+    smileyEnabled: true,
+    customCursorEnabled: true,
+    cursorImage: "ferrari",
     theme: "default",
     safeMode: false,
     autoMemoryTrim: true,
@@ -71,6 +78,7 @@
       "bimbam-contain",
       "bimbam-clean",
       "bimbam-zen",
+      "bimbam-focus-mode",
       "bimbam-mini-sidebar",
       "bimbam-privacy",
       "bimbam-sigma",
@@ -86,6 +94,12 @@
     if (currentState.contain) html.classList.add("bimbam-contain");
     if (currentState.clean) html.classList.add("bimbam-clean");
     if (currentState.zen) html.classList.add("bimbam-zen");
+    if (
+      currentState.focusMode &&
+      ["facebook.com", "www.facebook.com", "m.facebook.com"].includes(window.location.hostname)
+    ) {
+      html.classList.add("bimbam-focus-mode");
+    }
     if (currentState.miniSidebar) html.classList.add("bimbam-mini-sidebar");
     if (currentState.privacy) html.classList.add("bimbam-privacy");
     if (currentState.sigmaMode) html.classList.add("bimbam-sigma");

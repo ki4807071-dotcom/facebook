@@ -1,19 +1,22 @@
 #bimbam-update-banner {
   position: fixed;
-  top: 16px;
-  left: 50%;
+  inset: 0;
   z-index: 999994;
-  transform: translateX(-50%);
   display: flex;
   align-items: center;
-  gap: 12px;
-  max-width: calc(100vw - 32px);
-  padding: 10px 10px 10px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 12px;
-  background: rgba(20, 22, 28, 0.96);
+  justify-content: center;
+  padding: 20px;
+  background: rgba(8, 10, 16, 0.66);
   color: #f3f4f6;
   font-family: system-ui, -apple-system, sans-serif;
+}
+
+.bimbam-update-dialog {
+  width: min(440px, 100%);
+  padding: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 16px;
+  background: #171a22;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
 }
 
@@ -25,26 +28,34 @@
 }
 
 #bimbam-update-banner strong {
-  white-space: nowrap;
-  font-size: 13px;
+  display: block;
+  font-size: 18px;
 }
 
 .bimbam-update-notes {
-  max-width: min(36vw, 420px);
-  overflow: hidden;
+  display: block;
+  max-height: min(40vh, 240px);
+  margin: 12px 0 20px;
+  overflow: auto;
   color: #cbd5e1;
-  font-size: 12px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.bimbam-update-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
 #bimbam-update-download {
-  min-height: 32px;
-  padding: 0 12px;
+  min-height: 38px;
+  padding: 0 16px;
   border-radius: 8px;
   background: #2563eb;
   color: #fff;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
 }
 
@@ -54,12 +65,17 @@
 }
 
 #bimbam-update-close {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: transparent;
-  color: #9ca3af;
-  font-size: 16px;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #e5e7eb;
+  font-size: 13px;
+}
+
+#bimbam-update-banner button:focus-visible {
+  outline: 2px solid #93c5fd;
+  outline-offset: 2px;
 }
 
 #bimbam-update-toast {

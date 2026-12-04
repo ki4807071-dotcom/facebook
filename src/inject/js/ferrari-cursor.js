@@ -19,6 +19,21 @@
   let drag;
   let suppressNextClick = false;
 
+  function getSettings() {
+    return window.BimBam?.getState?.() || {};
+  }
+
+  function syncEffectsWithSettings() {
+    if (!smiley || !car) return;
+    const settings = getSettings();
+    smiley.hidden = settings.smileyEnabled === false;
+
+    const cursorImage = settings.cursorImage === "smiley" ? assets.smiley : assets.car;
+    if (car.src !== cursorImage) car.src = cursorImage;
+
+    if (settings.customCursorEnabled === false) hideCarCursor();
+  }
+
   function activateSmiley() {
     if (animation) animation.cancel();
 
@@ -147,10 +162,15 @@
     memeSound = new Audio(assets.sound);
     memeSound.preload = "auto";
     memeSound.volume = 0.75;
+    syncEffectsWithSettings();
   }
 
   function updateCarCursor(event) {
     if (event.pointerType === "touch") return;
+    if (getSettings().customCursorEnabled === false) {
+      hideCarCursor();
+      return;
+    }
     if (!car) mountEffects();
     if (!car) return;
 
@@ -183,6 +203,7 @@
     document.addEventListener("pointerup", finishSmileyDrag);
     document.addEventListener("pointercancel", finishSmileyDrag);
     window.addEventListener("blur", hideCarCursor);
+    window.addEventListener("bimbam:state-changed", syncEffectsWithSettings);
   }
 
   if (document.body) initialize();

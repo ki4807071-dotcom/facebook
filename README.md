@@ -1,6 +1,6 @@
 # <img src="src-tauri/icons/icon.png" alt="Logo BimBimBamBam" width="48" valign="middle"> BimBimBamBam
 
-Ứng dụng desktop Tauri mở Messenger trong webview và bổ sung các tùy chọn giao diện, phím tắt, làm mờ nội dung, chế độ xem ảnh, cùng hiệu ứng mặt cười tương tác và con trỏ Ferrari trên Facebook.
+Ứng dụng desktop Tauri mở Messenger trong webview và bổ sung các tùy chọn giao diện, phím tắt, làm mờ nội dung, chế độ xem ảnh, cùng hiệu ứng mặt cười tương tác và con trỏ tùy chỉnh trên Facebook. Trong **Cài đặt → Giao diện**, có thể chọn ảnh Ferrari/Verity và bật hoặc tắt riêng từng hiệu ứng. Các tiện ích soạn thảo gồm chế độ giảm xao nhãng, bộ đếm ký tự và tùy chọn lưu/khôi phục nháp cục bộ.
 
 ## Yêu cầu
 
@@ -190,7 +190,7 @@ Script tạo ngày `pub_date` theo RFC 3339/ISO 8601 UTC, lấy chữ ký nguyê
 
 Endpoint `releases/latest/download/latest.json` yêu cầu release đã publish và repository công khai (hoặc client có cơ chế xác thực riêng).
 
-Nút cập nhật trong app gọi runtime `tauri-plugin-updater` để kiểm tra feed, tải và xác minh chữ ký trước khi cài, sau đó khởi động lại ứng dụng. Quá trình này chỉ hoạt động khi public key trong cấu hình khớp với private key đã ký artifact.
+Nút **Kiểm tra cập nhật** gọi GitHub API qua backend Rust để tránh Content Security Policy của Facebook chặn kết nối từ webview. Nếu có phiên bản mới, app hiện hộp thoại để mở trang release tải installer hoặc chọn để sau. Cài đặt updater tự động cần release có chữ ký và `latest.json`.
 
 ### 5. GitHub Actions
 
@@ -209,8 +209,9 @@ Workflow build installer cho branch dùng `src-tauri/tauri.ci.conf.json` để t
 
 ## Tính năng
 
-- Chế độ không animation, giảm hiệu ứng GPU, tùy chọn dọn giao diện (mặc định không ẩn nội dung) và thu gọn thanh bên.
-- Zen mode, làm mờ nội dung riêng tư, và tự làm mờ khi cửa sổ mất focus.
+- Chế độ không animation, giảm hiệu ứng GPU, tùy chọn dọn giao diện (mặc định không ẩn nội dung), Focus Mode và thu gọn thanh bên.
+- Zen mode, làm mờ nội dung riêng tư, tự làm mờ khi cửa sổ mất focus, và nút thu gọn bài viết dài có thể mở lại.
+- Khi soạn bài hoặc tin nhắn, có thể bật chế độ giảm xao nhãng và bộ đếm ký tự. Lưu nháp cục bộ là tùy chọn riêng, mặc định tắt; nháp hết hạn sau 7 ngày và bị xóa khi tắt tùy chọn.
 - Giao diện OLED/Slate, trình xem ảnh, và phím tắt `Ctrl/Cmd + ,`, `K`, `B`, `Shift + F`, `Shift + M`, `Shift + S`, `Shift + R` và `1–9`.
 - Sigma Effects: glow, hiệu ứng glass nhẹ, hover nổi và particle ambient bằng `Ctrl/Cmd + Shift + S`.
 - Thanh “Dynamic Island” thu gọn/mở rộng mượt ở đầu cửa sổ, với tab web và nút mở nhanh TikTok, Discord, Tenor; có nút thoát ứng dụng riêng.

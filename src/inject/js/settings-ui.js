@@ -20,9 +20,15 @@
       { key: "lowGpu", label: "Giảm hiệu ứng đồ họa", hint: "Hạn chế shadow và blur nặng." },
       { key: "contain", label: "Tối ưu cuộn chat dài", hint: "Cô lập vùng render khi cuộn." },
       { key: "clean", label: "Dọn giao diện Messenger", hint: "Ẩn Stories và banner thừa." },
+      { key: "focusMode", label: "Focus Mode", hint: "Ẩn cột phụ, quảng cáo và gợi ý khi đọc bài." },
+      { key: "typingFocus", label: "Không làm phiền khi đang gõ", hint: "Tạm ẩn thông báo nổi và cột phụ khi soạn bài hoặc tin nhắn." },
+      { key: "characterCount", label: "Đếm ký tự khi soạn", hint: "Hiện số ký tự; đánh dấu nội dung trên 5.000 ký tự là rất dài." },
+      { key: "saveDraftsLocally", label: "Lưu nháp trên thiết bị", hint: "Tự lưu bản nháp tối đa 7 ngày. Tắt tùy chọn này để xóa các nháp đã lưu." },
       { key: "miniSidebar", label: "Mini Sidebar", hint: "Thu gọn thanh bên · Ctrl/Cmd + Shift + M." },
       { key: "zen", label: "Zen Mode", hint: "Tập trung vào cuộc trò chuyện · Ctrl/Cmd + Shift + F." },
       { key: "sigmaMode", label: "Sigma Effects", hint: "Bật hiệu ứng con trỏ và ambient." },
+      { key: "smileyEnabled", label: "Hiện Verity", hint: "Bật hoặc tắt mặt cười có thể kéo và bấm." },
+      { key: "customCursorEnabled", label: "Bật ảnh chuột tùy chỉnh", hint: "Hiện ảnh con trỏ đã chọn thay con trỏ hệ thống." },
       { key: "dynamicIsland", label: "Dynamic Island", hint: "Hiện thanh công cụ nhanh." },
       { key: "autoHideLandscape", label: "Tự ẩn khi xoay ngang", hint: "Thu gọn thanh công cụ trên màn hình ngang." },
     ],
@@ -128,9 +134,10 @@
       </section>
 
       <section class="bimbam-settings-pane" data-pane="appearance" hidden>
-        ${sectionIntro("Giao diện", "Tùy chỉnh Messenger và thanh công cụ theo cách bạn làm việc.")}
+        ${sectionIntro("Giao diện", "Tùy chỉnh Messenger, Focus Mode và thanh công cụ theo cách bạn làm việc.")}
         <div class="bimbam-settings-card">
           ${selectField("bimbam-theme-select", "Chủ đề", state.theme, [["default", "Mặc định"], ["oled", "OLED đen"], ["slate", "Slate tối giản"]])}
+          ${selectField("bimbam-cursor-image", "Ảnh con trỏ", state.cursorImage, [["ferrari", "Ferrari"], ["smiley", "Verity"]])}
           ${toggleRows(state, "appearance")}
         </div>
       </section>
@@ -235,6 +242,9 @@
     modal.querySelector("#bimbam-theme-select").onchange = (event) => {
       window.BimBam.setState({ theme: event.target.value });
     };
+    modal.querySelector("#bimbam-cursor-image").onchange = (event) => {
+      window.BimBam.setState({ cursorImage: event.target.value });
+    };
     modal.querySelector("#bimbam-island-position").onchange = (event) => {
       window.BimBam.setState({ islandPosition: event.target.value });
     };
@@ -267,7 +277,13 @@
     });
 
     const updateButton = modal.querySelector("#bimbam-check-update");
-    updateButton.onclick = () => window.BimBam.checkForUpdate?.(true);
+    updateButton.onclick = () => {
+      if (typeof window.BimBam.checkForUpdate !== "function") {
+        window.BimBam.showToast?.("Không thể tải chức năng kiểm tra cập nhật.");
+        return;
+      }
+      window.BimBam.checkForUpdate(true);
+    };
     configureAutoOpenFeed();
     configureAutostart();
     selectSection(activeSection);

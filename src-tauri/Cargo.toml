@@ -1,6 +1,6 @@
 [package]
 name = "bimbimbambam"
-version = "0.2.4"
+version = "0.3.6"
 edition = "2021"
 build = "build.rs"
 
@@ -17,6 +17,8 @@ tauri-plugin-single-instance = "2.0"
 tauri-plugin-autostart = "2.0"
 tauri-plugin-window-state = "2.0"
 ring = "0.17"
+reqwest = { version = "0.13", default-features = false, features = ["json", "rustls-no-provider", "system-proxy"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 sysinfo = "0.30.13"
