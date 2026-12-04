@@ -18,6 +18,13 @@
   filter: drop-shadow(0 3px 7px rgba(0, 0, 0, 0.28));
   -webkit-user-drag: none;
   user-select: none;
+  touch-action: none;
+  will-change: left, top, transform;
+}
+
+#bimbam-ferrari-smiley.is-positioned {
+  bottom: auto;
+  transform: translate(-50%, -50%);
 }
 
 #bimbam-ferrari-smiley:focus-visible {

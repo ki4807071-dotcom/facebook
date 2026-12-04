@@ -16,17 +16,26 @@
   let memeSound;
   let animation;
   let lastPointer;
+  let drag;
+  let suppressNextClick = false;
 
   function activateSmiley() {
     if (animation) animation.cancel();
 
-    const travel = Math.max(0, (window.innerWidth - smiley.offsetWidth - 32) / 2);
+    const bounds = smiley.getBoundingClientRect();
+    const centerX = bounds.left + bounds.width / 2;
+    const halfWidth = bounds.width / 2;
+    const leftTravel = Math.min(56, Math.max(0, centerX - halfWidth - 16));
+    const rightTravel = Math.min(56, Math.max(0, window.innerWidth - centerX - halfWidth - 16));
+    const baseTransform = smiley.classList.contains("is-positioned")
+      ? "translate(-50%, -50%)"
+      : "translateX(-50%)";
     animation = smiley.animate(
       [
-        { transform: "translateX(-50%) translateX(0) rotate(0deg)" },
-        { transform: `translateX(-50%) translateX(-${travel}px) rotate(-12deg)` },
-        { transform: `translateX(-50%) translateX(${travel}px) rotate(12deg)` },
-        { transform: "translateX(-50%) translateX(0) rotate(0deg)" },
+        { transform: `${baseTransform} translateX(0) rotate(0deg)` },
+        { transform: `${baseTransform} translateX(-${leftTravel}px) rotate(-8deg)` },
+        { transform: `${baseTransform} translateX(${rightTravel}px) rotate(8deg)` },
+        { transform: `${baseTransform} translateX(0) rotate(0deg)` },
       ],
       { duration: 1700, easing: "ease-in-out" }
     );
@@ -39,6 +48,60 @@
     memeSound.play().catch((error) => {
       console.warn("Không thể phát âm thanh meme:", error);
     });
+  }
+
+  function startSmileyDrag(event) {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    if (animation) {
+      animation.cancel();
+      animation = null;
+    }
+
+    const bounds = smiley.getBoundingClientRect();
+    drag = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      centerX: bounds.left + bounds.width / 2,
+      centerY: bounds.top + bounds.height / 2,
+      moved: false,
+    };
+    smiley.setPointerCapture?.(event.pointerId);
+  }
+
+  function moveSmiley(event) {
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const deltaX = event.clientX - drag.startX;
+    const deltaY = event.clientY - drag.startY;
+    if (!drag.moved && Math.hypot(deltaX, deltaY) < 5) return;
+
+    drag.moved = true;
+    event.preventDefault();
+    smiley.classList.add("is-positioned");
+    const halfWidth = smiley.offsetWidth / 2;
+    const halfHeight = smiley.offsetHeight / 2;
+    const centerX = Math.max(
+      halfWidth,
+      Math.min(window.innerWidth - halfWidth, drag.centerX + deltaX)
+    );
+    const centerY = Math.max(
+      halfHeight,
+      Math.min(window.innerHeight - halfHeight, drag.centerY + deltaY)
+    );
+    smiley.style.left = `${centerX}px`;
+    smiley.style.top = `${centerY}px`;
+  }
+
+  function finishSmileyDrag(event) {
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    suppressNextClick = drag.moved;
+    if (suppressNextClick) {
+      window.setTimeout(() => {
+        suppressNextClick = false;
+      }, 0);
+    }
+    drag = null;
   }
 
   function mountEffects() {
@@ -55,7 +118,16 @@
     smiley.title = smiley.alt;
     smiley.setAttribute("role", "button");
     smiley.tabIndex = 0;
-    smiley.addEventListener("click", activateSmiley);
+    smiley.addEventListener("pointerdown", startSmileyDrag);
+    smiley.addEventListener("click", (event) => {
+      if (suppressNextClick) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        suppressNextClick = false;
+        return;
+      }
+      activateSmiley();
+    });
     smiley.addEventListener("keydown", (event) => {
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
@@ -107,6 +179,9 @@
     if (!document.body) return;
     mountEffects();
     document.addEventListener("pointermove", updateCarCursor, { passive: true });
+    document.addEventListener("pointermove", moveSmiley);
+    document.addEventListener("pointerup", finishSmileyDrag);
+    document.addEventListener("pointercancel", finishSmileyDrag);
     window.addEventListener("blur", hideCarCursor);
   }
 
