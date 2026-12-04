@@ -474,7 +474,7 @@
       fab = document.createElement("button");
       fab.id = "bimbam-settings-fab";
       fab.type = "button";
-      fab.textContent = "⚙";
+      fab.innerHTML = window.BimBam.settingsIconSvg;
       fab.title = "Mở cài đặt (Ctrl/Cmd + ,)";
       fab.setAttribute("aria-label", "Mở cài đặt");
       fab.onclick = () => window.BimBam.toggleSettingsModal();

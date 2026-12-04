@@ -630,11 +630,13 @@
     });
     configureSoundSelect(soundSelect);
     const settingsButton = createButton(
-      "⚙",
+      "",
       "Mở Cài đặt",
       () => window.BimBam?.toggleSettingsModal?.(),
       "bimbam-toolbar-button"
     );
+    settingsButton.innerHTML = window.BimBam?.settingsIconSvg || "";
+    settingsButton.setAttribute("aria-label", "Mở Cài đặt");
     const batteryLabel = document.createElement("span");
     batteryLabel.className = "bimbam-island-battery";
     batteryLabel.textContent = "--% pin";

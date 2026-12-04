@@ -22,6 +22,17 @@
   background: #292d3a;
 }
 
+#bimbam-settings-fab svg,
+#bimbam-taskbar .bimbam-toolbar-button[aria-label="Mở Cài đặt"] svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 #bimbam-settings-modal {
   position: fixed;
   inset: 0;
