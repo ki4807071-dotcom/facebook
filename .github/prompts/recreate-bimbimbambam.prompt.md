@@ -21,7 +21,7 @@ You are a senior Tauri 2, Rust, JavaScript, and GitHub Actions engineer. Use the
 - Repository name: `facebook`
 - Project name: `BimBimBamBam`
 - Default target: Windows 11
-- Current app version: `0.2.2`
+- Current app version: `0.2.3`
 - Main branch for development: `build/windows-exe` if this branch already exists
 - Working directory: repository root
 

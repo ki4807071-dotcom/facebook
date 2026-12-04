@@ -1,6 +1,6 @@
 # <img src="src-tauri/icons/icon.png" alt="Logo BimBimBamBam" width="48" valign="middle"> BimBimBamBam
 
-Ứng dụng desktop Tauri mở Messenger trong webview và bổ sung các tùy chọn giao diện, phím tắt, làm mờ nội dung, cùng chế độ xem ảnh.
+Ứng dụng desktop Tauri mở Messenger trong webview và bổ sung các tùy chọn giao diện, phím tắt, làm mờ nội dung, chế độ xem ảnh, cùng hiệu ứng mặt cười tương tác và con trỏ Ferrari trên Facebook.
 
 ## Yêu cầu
 
